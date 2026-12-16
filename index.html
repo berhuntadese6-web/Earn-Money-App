@@ -1411,7 +1411,2874 @@ this.renderView();
 }
 };
 
-window.addEventListener('DOMContentLoaded', () => App.init());
+window.addEventListener('DOMContentLoaded', () => App.init());Here is your complete updated index.html with the upgraded 24-hour Daily Bonus
+(+25 DEMO Points) feature integrated directly into the existing Earnova Home
+dashboard, storage, transaction ledger, leaderboard, and bilingual (English &
+Amharic) system.
+
+What Was Updated for the Daily Bonus
+
+1.  Upgraded Home Dashboard Card: Displays a black-and-gold Daily Bonus card
+    with a +25 DEMO Points (+$0.25 DEMO • Unverified) badge, clear Claim Daily
+    Bonus button, status feedback, and recent Daily Bonus history list.
+2.  24-Hour Cooldown & Prevention: Enforces a strict 24-hour (86,400,000 ms)
+    cooldown per user based on the saved claim timestamp (lastClaimedAt),
+    blocking repeated claims within the same 24-hour window.
+3.  Success Message & Next Claim Time: After claiming, displays both a toast
+    notification and an inline confirmation message showing the exact next
+    available date/time plus a live HH:MM:SS countdown that automatically
+    unlocks when 24 hours elapse.
+4.  Persistent Storage & History: Saves the claim timestamp and Daily Bonus
+    history in earnova_daily_bonus_v1 (with backward compatibility for older
+    date strings) and records a +25 DEMO pts (+$0.25 DEMO) pending_verification
+    entry in the Wallet transaction ledger and DEMO Leaderboard.
+5.  English & Amharic Support: All new Daily Bonus labels, buttons, cooldown
+    messages, history tags, and success toasts switch seamlessly between English
+    (EN) and Amharic (አማ).
+
+Complete Updated index.html
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Earnova | Global Rewards & Micro-Earning Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: {
+              950: '#050507',
+              900: '#0B0B0F',
+              850: '#111117',
+              800: '#181820',
+              700: '#24242F'
+            },
+            gold: {
+              300: '#FCE79C',
+              400: '#F5D061',
+              500: '#D4AF37',
+              600: '#A9831B',
+              900: '#2B2209'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Ethiopic', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { background-color: #050507; color: #F8FAFC; -webkit-tap-highlight-color: transparent; }
+    .gold-gradient { background: linear-gradient(135deg, #D4AF37 0%, #F5D061 50%, #A9831B 100%); }
+    .gold-text { background: linear-gradient(135deg, #FCE79C 0%, #D4AF37 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .surface-card { background: linear-gradient(180deg, #13131A 0%, #0D0D12 100%); border: 1px solid rgba(212, 175, 55, 0.18); }
+    .surface-card-hover { transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease; }
+    .surface-card-hover:hover { transform: translateY(-2px); border-color: rgba(245, 208, 97, 0.45); box-shadow: 0 12px 28px -10px rgba(212, 175, 55, 0.18); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @media (max-width: 1023px) { body { padding-bottom: 76px; } }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-gold-500 selection:text-obsidian-950">
+
+  <!-- Prototype Transparency Top Bar -->
+  <div id="top-notice-bar" class="bg-obsidian-900 border-b border-gold-500/25 text-[11px] sm:text-xs text-slate-300 px-4 py-1.5"></div>
+
+  <!-- Top Sticky Header -->
+  <header class="sticky top-0 z-40 bg-obsidian-950/90 backdrop-blur-md border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+      <!-- Brand Logo -->
+      <button type="button" onclick="App.navigate('dashboard')" class="flex items-center gap-2 text-left group focus:outline-none shrink-0">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl gold-gradient flex items-center justify-center text-obsidian-950 font-black text-lg sm:text-xl shadow-lg shadow-gold-500/20 group-hover:scale-105 transition">
+          E
+        </div>
+        <div>
+          <span class="block font-extrabold text-base sm:text-lg tracking-tight leading-none text-white">EARN<span class="text-gold-400">OVA</span></span>
+          <span id="brand-subtitle" class="block text-[10px] tracking-widest uppercase text-slate-400 mt-0.5">Global Rewards</span>
+        </div>
+      </button>
+
+      <!-- Desktop Navigation -->
+      <nav id="desktop-nav" class="hidden lg:flex items-center gap-0.5 xl:gap-1 text-xs xl:text-sm font-medium"></nav>
+
+      <!-- Header Right Actions -->
+      <div class="flex items-center gap-1.5 sm:gap-2.5">
+        <!-- Language Selector -->
+        <select id="lang-select" onchange="App.setLanguage(this.value)" aria-label="Select language"
+          class="bg-obsidian-800 text-[11px] sm:text-xs text-gold-300 font-semibold border border-gold-500/30 rounded-lg px-2 py-1.5 focus:outline-none focus:border-gold-400">
+          <option value="en">EN</option>
+          <option value="am">አማ</option>
+        </select>
+
+        <!-- Global Currency Selector -->
+        <select id="currency-select" onchange="App.setCurrency(this.value)" aria-label="Select display currency"
+          class="bg-obsidian-800 text-[11px] sm:text-xs text-slate-200 border border-gold-500/30 rounded-lg px-2 py-1.5 focus:outline-none focus:border-gold-400">
+          <option value="USD">USD ($)</option>
+          <option value="ETB">ETB (Br)</option>
+          <option value="EUR">EUR (€)</option>
+          <option value="GBP">GBP (£)</option>
+          <option value="KES">KES</option>
+          <option value="AED">AED</option>
+        </select>
+
+        <!-- Header Balance Pill -->
+        <div id="header-balance-slot" class="hidden xl:block"></div>
+
+        <!-- Auth Slot -->
+        <div id="header-auth-slot"></div>
+
+        <!-- Mobile Menu Button -->
+        <button id="mobile-menu-btn" type="button" onclick="App.toggleMobileMenu()"
+          class="lg:hidden p-2 rounded-lg text-slate-200 hover:bg-obsidian-800 focus:outline-none focus:ring-2 focus:ring-gold-500/50"
+          aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-menu">
+          <svg id="mobile-menu-icon-open" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path>
+          </svg>
+          <svg id="mobile-menu-icon-close" class="w-6 h-6 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Slide-down Menu -->
+    <div id="mobile-menu" class="hidden lg:hidden bg-obsidian-900 border-t border-white/10 px-4 py-3 space-y-1.5 shadow-2xl"></div>
+  </header>
+
+  <!-- Main Content Mount -->
+  <main id="app-root" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8"></main>
+
+  <!-- Footer -->
+  <footer id="app-footer" class="bg-obsidian-900 border-t border-white/10 mt-12"></footer>
+
+  <!-- Mobile Bottom Tab Bar -->
+  <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-obsidian-900/95 backdrop-blur-md border-t border-gold-500/25 grid grid-cols-5 h-16"></nav>
+
+  <!-- Modal Root -->
+  <div id="modal-root" class="hidden fixed inset-0 z-50 overflow-y-auto bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"></div>
+
+  <!-- Toast Root -->
+  <div id="toast-root" class="fixed top-20 right-4 z-50 space-y-2 max-w-sm w-full pointer-events-none"></div>
+
+  <script>
+    /**
+     * ============================================================================
+     * EARNOVA — MODULAR FRONTEND PROTOTYPE (ENGLISH & AMHARIC)
+     *
+     * REQUIRED BACKEND INTEGRATIONS FOR LIVE PRODUCTION:
+     * 1. Secure Auth & Accounts: Server-side JWT/OAuth2 + hashed passwords.
+     * 2. Daily Bonus & Referrals: Server-side 24h timestamp lock & anti-fraud.
+     * 3. Microtasks, Games & Ads: Moderation API, Offerwall SDKs & S2S Ad callbacks.
+     * 4. Ethiopia (CBE, CBE Birr, Telebirr) & Global (PayPal, Wise, USDT) Payouts:
+     *    Licensed payment gateway APIs + KYC verification + authoritative ledger.
+     * ============================================================================
+     */
+
+    const I18N = {
+      en: {
+        brandSubtitle: 'Global Rewards',
+        protoTop: 'Prototype Mode (DEMO): Verified cash balance is $0.00 until backend, ad network & payment providers are connected.',
+        checklistLink: 'Integration Checklist →',
+        minUnit: 'min',
+        ptsUnit: 'pts',
+        nav: {
+          dashboard: 'Dashboard',
+          tasks: 'Microtasks',
+          games: 'Games',
+          ads: 'Watch Ads',
+          wallet: 'Wallet',
+          leaderboard: 'Leaderboard',
+          referrals: 'Referrals',
+          settings: 'Profile'
+        },
+        mobileBottom: { dashboard: 'Home', tasks: 'Tasks', games: 'Games', wallet: 'Wallet', leaderboard: 'Ranks' },
+        auth: {
+          signIn: 'Sign In',
+          registerFree: 'Register Free',
+          tryDemo: 'Try Demo Account',
+          logout: 'Logout',
+          signInRegister: 'Sign In / Register',
+          signInTitle: 'Sign In to Earnova',
+          registerTitle: 'Create Earnova Account',
+          protoAuthNote: 'Local prototype auth — requires secure backend auth in production',
+          quickTest: 'Quick Prototype Testing',
+          quickTestDesc: 'Sign in instantly with the demo account (Ethiopia / CBE ready)',
+          demoLoginBtn: 'Demo Login',
+          email: 'Email',
+          password: 'Password',
+          fullName: 'Full Name',
+          country: 'Country',
+          refOptional: 'Referral Code (Optional)',
+          newHere: 'New here?',
+          createAccount: 'Create an account',
+          alreadyHave: 'Already have an account?',
+          gateDesc: 'Sign in or create a free Earnova account to test daily bonuses, microtasks, games, leaderboard rankings, and CBE / international withdrawal requests.'
+        },
+        header: { verified: 'Verified', demo: 'DEMO' },
+        dash: {
+          badge: 'Global Earning Hub',
+          welcome: 'Welcome,',
+          heroTitleStart: 'Turn Spare Time Into',
+          heroTitleGold: 'Global Rewards',
+          heroDesc: 'Claim daily bonuses, complete microtasks, play mini-games, and watch ads. Prepared for Ethiopia (CBE, CBE Birr, Telebirr) & global payouts (PayPal, Wise, USDT).',
+          verifiedBal: 'Available Verified Balance',
+          serverVerified: 'Server Verified',
+          verifiedNote: 'Real payouts require backend verification & KYC',
+          demoBal: 'Pending / Demo Earnings',
+          unverifiedDemo: 'DEMO • Unverified',
+          totalLogged: 'Total logged:',
+          actions: 'actions',
+          dailyTitle: 'Daily Bonus',
+          dailyBadgePts: '+25 DEMO Points',
+          dailyUnverifiedTag: 'Unverified DEMO Reward',
+          dailyDesc: 'Claim 25 demo bonus points once every 24 hours. Backend validation required before converting to verified rewards.',
+          dailyClaimBtn: 'Claim Daily Bonus',
+          dailyClaimedBtn: 'Claimed (24h Cooldown)',
+          dailySuccessInline: 'Success! +25 DEMO Points added to your unverified balance.',
+          dailyNextAvail: 'Next available claim:',
+          dailyCountdownLabel: 'Time remaining:',
+          dailyReadyNow: 'Available now — claim your 25 DEMO points!',
+          dailyHistoryTitle: 'Recent Daily Bonus History',
+          dailyHistoryEmpty: 'No daily bonus claims recorded yet.',
+          waysToEarn: 'Ways to Earn & Explore',
+          cardTasksDesc: 'Surveys, data verification & quick feedback tasks.',
+          cardTasksCta: 'Browse Tasks →',
+          cardGamesDesc: 'Play Gold Vault Reflex right here + partner offers.',
+          cardGamesCta: 'Play Now →',
+          cardAdsDesc: 'Short sponsored clips with countdown timers.',
+          cardAdsCta: 'Watch & Earn →',
+          cardWalletDesc: 'Ethiopia (CBE / CBE Birr / Telebirr) & Global (PayPal / Wise / USDT).',
+          cardWalletCta: 'Open Wallet →',
+          recentLedger: 'Recent Activity Ledger',
+          viewAll: 'View Full History',
+          signInLedger: 'Sign in to view your personal daily bonus, task, game, ad, and withdrawal history.',
+          noActivity: 'No activity recorded yet.',
+          noActivitySub: 'Claim your Daily Bonus, complete a microtask, or play Gold Vault Reflex to see entries here.',
+          railsTitle: 'Prepared Payout Rails',
+          railsSub: 'Payment Providers Not Connected',
+          railsDesc: 'Selectable methods below prepare withdrawal requests until real payment APIs are integrated on a secure backend.',
+          inviteCta: 'Invite Friends & Track Referrals →',
+          boardCta: 'View DEMO Leaderboard →'
+        },
+        tasks: {
+          tag: 'Microtasks',
+          title: 'Complete Tasks for Demo Rewards',
+          subtitle: 'Submissions enter Pending Verification (DEMO). Real payouts require backend moderation.',
+          all: 'All',
+          demoEst: 'Demo Estimate',
+          pendingReview: 'Pending Review',
+          startTask: 'Start Task',
+          proofLabel: 'Your Response / Proof of Completion *',
+          proofPlaceholder: 'Enter your feedback or answer here...',
+          submitTask: 'Submit Task',
+          statusPending: 'Status: Pending Verification'
+        },
+        games: {
+          tag: 'Play & Earn Arcade',
+          title: 'Earn Rewards Playing Games',
+          subtitle: 'Play our built-in reflex game below or preview partner offers (requires Game SDK for real rewards).',
+          miniTag: 'Interactive Mini-Game',
+          miniTitle: 'Gold Vault Reflex',
+          miniDesc: 'Tap the glowing gold coin as many times as you can within 15 seconds. Score 8+ hits to log a DEMO reward!',
+          score: 'Score',
+          timeLeft: 'Time Left',
+          startBtn: 'Start 15s Challenge',
+          restartBtn: 'Restart Game',
+          offerTitle: 'Partner Game Offerwalls (DEMO Preview)',
+          offerBadge: 'Requires Offerwall SDK',
+          sdkInfo: 'SDK Info'
+        },
+        ads: {
+          tag: 'Rewarded Video Portal',
+          title: 'Watch Sponsored Ads',
+          subtitle: 'Simulated ad player (DEMO). Real deployment requires AdMob, Unity Ads, or AppLovin with S2S verification.',
+          clipLabel: 'Sponsored Clip',
+          demoCredit: 'Demo Credit',
+          watchBtn: 'Watch Ad',
+          playerTitle: 'Simulated Ad Network Player',
+          closeForfeit: 'Close (Forfeit)',
+          watching: 'Watching sponsored clip...',
+          waitBtn: 'Wait for timer to complete...',
+          completeText: 'Ad view complete! Ready to log demo reward.',
+          claimBtn: 'Claim DEMO Reward'
+        },
+        wallet: {
+          tag: 'Wallet & Payouts',
+          title: 'Balance & Withdrawal Center',
+          verifiedCard: 'Verified Cash Balance',
+          verifiedSub: 'Requires server-side verification',
+          demoCard: 'Pending / Demo Balance',
+          demoSub: 'Earned in prototype testing (DEMO)',
+          reqCard: 'Requested Withdrawals',
+          reqSub: 'Pending review (not paid)',
+          withdrawTitle: 'Withdrawal Request Form',
+          ethTab: '🇪🇹 Ethiopia Payments (ETB)',
+          globalTab: '🌐 Global Payments',
+          notConnectedBadge: 'Provider Not Connected — Requires Secure Backend',
+          ethNote: 'Ethiopian Birr (ETB) withdrawal options: CBE, CBE Birr & Telebirr. Saved locally as DEMO until real Ethiopian payment APIs are connected.',
+          globalNote: 'International withdrawal options: PayPal, Wise & USDT (TRC-20). No payment provider is currently connected.',
+          payoutMethod: 'Payout Method',
+          minLabel: 'Min',
+          amountLabel: 'Amount (USD equivalent — Demo Balance:',
+          estConversion: 'Estimated local payout (DEMO):',
+          submitWithdraw: 'Submit Withdrawal Request (DEMO)',
+          historyTitle: 'Transaction History',
+          noTx: 'No transactions in this category yet.',
+          filters: { all: 'All', task: 'Tasks', game: 'Games', ad: 'Ads', bonus: 'Daily Bonus', referral: 'Referrals', withdrawal: 'Withdrawals' },
+          statusPending: 'Pending Verification',
+          statusNotPaid: 'Pending (Not Paid)'
+        },
+        leaderboard: {
+          tag: 'Community Rankings',
+          title: 'Global Leaderboard (DEMO)',
+          noticeTitle: 'DEMO Leaderboard — Sample Users & Demo Points',
+          noticeDesc: 'Rankings below display clearly labeled sample users alongside local demo points. Live rankings require a backend database and anti-cheat validation.',
+          yourRankPrefix: 'Your Current DEMO Rank:',
+          rank: 'Rank',
+          user: 'User',
+          country: 'Country',
+          points: 'Demo Points',
+          youBadge: 'YOU (DEMO)',
+          localBadge: 'Local (DEMO)',
+          sampleBadge: 'Sample DEMO'
+        },
+        referrals: {
+          tag: 'Invite & Grow',
+          title: 'Referral Program',
+          subtitle: 'Share your unique referral code and link. Referral rewards remain DEMO / Pending Verification until backend anti-fraud checks are active.',
+          cardTitle: 'Your Referral Code & Link',
+          uniqueCode: 'Unique Invite Code',
+          copyCode: 'Copy Code',
+          shareBtn: 'Share Referral',
+          totalEarnedLabel: 'Total Referral Rewards (DEMO)',
+          testHint: 'Test locally: copy your code, log out, register a new user with it, then log back in to view the invited user and reward.',
+          invitedTitle: 'Invited Friends',
+          bonusPerInvite: 'DEMO Bonus / Invite',
+          noRefs: 'No invited friends logged yet.'
+        },
+        settings: {
+          tag: 'Account & Architecture',
+          title: 'Profile, Settings & Integration Status',
+          profileTitle: 'User Profile & Preferences',
+          languageLabel: 'App Language',
+          currencyLabel: 'Preferred Currency',
+          defaultMethod: 'Default Withdrawal Method',
+          savedAccount: 'Saved Payout Account / CBE / Phone / Email',
+          savedAccountPh: '1000XXXXXXXXX (CBE) / +251... / email',
+          emailOptIn: 'Receive email updates when backend notifications are enabled',
+          saveBtn: 'Save Settings',
+          resetBtn: 'Reset Local Demo Data',
+          checklistTitle: 'Production Integration Checklist',
+          checklistDesc: 'Earnova never simulates fake successful cashouts. Below is what runs locally vs. what requires backend & provider integration:',
+          c1Title: '✓ UI, EN/AM Translations, Daily Bonus, Leaderboard & Game',
+          c1Status: 'Functional (Local)',
+          c1Desc: 'All screens, English/Amharic switching, 24h local daily bonus lock, Gold Vault Reflex, and DEMO leaderboard run in-browser.',
+          c2Title: '⚠ Secure Backend, Daily Reward & Referral Protection',
+          c2Status: 'Required',
+          c2Desc: 'Production requires server-side authentication, tamper-proof 24h daily bonus timestamps, referral fraud checks, and task moderation.',
+          c3Title: '⚠ Rewarded Ad Networks & Game SDKs',
+          c3Status: 'Required',
+          c3Desc: 'Connect Google AdMob, Unity Ads, or AppLovin MAX + Offerwall SDKs with S2S reward callbacks.',
+          c4Title: '⚠ Ethiopia (CBE / CBE Birr / Telebirr) & Global (PayPal / Wise / USDT)',
+          c4Status: 'Not Connected',
+          c4Desc: 'Connect licensed payout APIs and KYC verification on a secure backend before enabling real-money withdrawals.'
+        },
+        footerDesc: 'Global microtask, daily bonus, gaming, and rewarded-video prototype prepared for Ethiopia (CBE, CBE Birr, Telebirr) and global payouts (PayPal, Wise, USDT).',
+        toasts: {
+          signedIn: 'Signed in as',
+          loggedOut: 'Signed out.',
+          invalidCreds: 'Invalid email or password. Try Demo Login.',
+          emailExists: 'Email is already registered.',
+          refNotFound: 'Referral code not found (account created without referral link).',
+          currencySet: 'Display currency set to',
+          langSet: 'Language switched to English.',
+          bonusClaimed: '+25 DEMO Points claimed! Next available:',
+          bonusAlready: 'Daily Bonus already claimed within the last 24 hours. Next available:',
+          copiedCode: 'Referral code copied!',
+          copiedLink: 'Referral link copied to clipboard!',
+          profileSaved: 'Profile, language & payout settings saved.',
+          taskSubmitted: 'Task submitted! Added to Pending DEMO Balance.',
+          gameWon: 'Great reflex! Logged to Pending DEMO Balance.',
+          gameLowScore: 'Time up! Reach 8+ hits to log the DEMO reward.',
+          sdkNotice: 'Partner game offers require integrating a verified Offerwall SDK (e.g., Tapjoy, Adjoe, or ironSource).',
+          adClaimed: 'Ad view logged to Pending DEMO Balance.',
+          invalidAmount: 'Enter a valid withdrawal amount.',
+          insufficientDemo: 'Insufficient Pending DEMO Balance. Earn demo rewards first to test withdrawals.',
+          minWithdraw: 'Minimum withdrawal for this method is',
+          withdrawLogged: 'DEMO withdrawal request logged (provider not connected, no real money sent).',
+          resetConfirm: 'Reset all local DEMO transactions, daily bonuses, completed tasks, and referrals?',
+          resetDone: 'Local DEMO data reset.'
+        }
+      },
+      am: {
+        brandSubtitle: 'ዓለም አቀፍ ሽልማቶች',
+        protoTop: 'የሙከራ (DEMO) ሁኔታ፦ ባክኤንድ፣ የማስታወቂያ አውታረመረብ እና የክፍያ አቅራቢዎች እስኪገናኙ ድረስ የተረጋገጠ ሂሳብ $0.00 ነው።',
+        checklistLink: 'የውህደት ዝርዝር →',
+        minUnit: 'ደቂቃ',
+        ptsUnit: 'ነጥብ',
+        nav: {
+          dashboard: 'ዳሽቦርድ',
+          tasks: 'አጫጭር ስራዎች',
+          games: 'ጨዋታዎች',
+          ads: 'ማስታወቂያዎች',
+          wallet: 'ቦርሳ',
+          leaderboard: 'ደረጃ ሰንጠረዥ',
+          referrals: 'ግብዣዎች',
+          settings: 'መገለጫ'
+        },
+        mobileBottom: { dashboard: 'መነሻ', tasks: 'ስራዎች', games: 'ጨዋታ', wallet: 'ቦርሳ', leaderboard: 'ደረጃ' },
+        auth: {
+          signIn: 'ግባ',
+          registerFree: 'በነጻ ተመዝገብ',
+          tryDemo: 'የሙከራ መለያ ሞክር',
+          logout: 'ውጣ',
+          signInRegister: 'ግባ / መለያ ፍጠር',
+          signInTitle: 'ወደ Earnova ግባ',
+          registerTitle: 'የEarnova መለያ ፍጠር',
+          protoAuthNote: 'የአካባቢ የሙከራ መግቢያ — ለትክክለኛ አገልግሎት ባክኤንድ ያስፈልጋል',
+          quickTest: 'ፈጣን የሙከራ መግቢያ',
+          quickTestDesc: 'በሙከራ መለያ በፍጥነት ይግቡ (ኢትዮጵያ / CBE ዝግጁ)',
+          demoLoginBtn: 'የሙከራ መግቢያ',
+          email: 'ኢሜይል',
+          password: 'የይለፍ ቃል',
+          fullName: 'ሙሉ ስም',
+          country: 'ሀገር',
+          refOptional: 'የግብዣ ኮድ (አማራጭ)',
+          newHere: 'አዲስ ነዎት?',
+          createAccount: 'መለያ ይፍጠሩ',
+          alreadyHave: 'ቀድሞ መለያ አለዎት?',
+          gateDesc: 'ዕለታዊ ጉርሻዎችን፣ አጫጭር ስራዎችን፣ ጨዋታዎችን፣ የደረጃ ሰንጠረዥን እና የCBE / ዓለም አቀፍ የገንዘብ ማውጫ ጥያቄዎችን ለመሞከር ይግቡ ወይም ይመዝገቡ።'
+        },
+        header: { verified: 'የተረጋገጠ', demo: 'DEMO' },
+        dash: {
+          badge: 'ዓለም አቀፍ የገቢ ማዕከል',
+          welcome: 'እንኳን ደህና መጡ፣',
+          heroTitleStart: 'ትርፍ ጊዜዎን ወደ',
+          heroTitleGold: 'ዓለም አቀፍ ሽልማት ይቀይሩ',
+          heroDesc: 'ዕለታዊ ጉርሻ ይውሰዱ፣ አጫጭር ስራዎችን ያጠናቅቁ፣ ጨዋታዎችን ይጫወቱ እና ማስታወቂያዎችን ይመልከቱ። ለኢትዮጵያ (CBE፣ CBE Birr፣ ቴሌብር) እና ዓለም አቀፍ ክፍያዎች (PayPal፣ Wise፣ USDT) የተዘጋጀ።',
+          verifiedBal: 'የተረጋገጠ ቀሪ ሂሳብ',
+          serverVerified: 'በሰርቨር የተረጋገጠ',
+          verifiedNote: 'ትክክለኛ ክፍያ ባክኤንድ እና KYC ማረጋገጫ ይጠይቃል',
+          demoBal: 'በመጠባበቅ ላይ (DEMO)',
+          unverifiedDemo: 'DEMO • ያልተረጋገጠ',
+          totalLogged: 'ጠቅላላ የተመዘገበ:',
+          actions: 'ተግባራት',
+          dailyTitle: 'ዕለታዊ ጉርሻ',
+          dailyBadgePts: '+25 DEMO ነጥብ',
+          dailyUnverifiedTag: 'ያልተረጋገጠ DEMO ሽልማት',
+          dailyDesc: 'በየ24 ሰዓቱ አንድ ጊዜ 25 የDEMO ጉርሻ ነጥብ ይውሰዱ። ወደ ተረጋገጠ ሽልማት ለመቀየር የባክኤንድ ማረጋገጫ ያስፈልጋል።',
+          dailyClaimBtn: 'ዕለታዊ ጉርሻ ውሰድ',
+          dailyClaimedBtn: 'ተወስዷል (24 ሰዓት ገደብ)',
+          dailySuccessInline: 'ተሳክቷል! +25 DEMO ነጥብ ወደ ያልተረጋገጠ ሂሳብዎ ተጨምሯል።',
+          dailyNextAvail: 'ቀጣዩ የሚገኝበት ጊዜ:',
+          dailyCountdownLabel: 'ቀሪ ጊዜ:',
+          dailyReadyNow: 'አሁን ዝግጁ ነው — 25 የDEMO ነጥብዎን ይውሰዱ!',
+          dailyHistoryTitle: 'የቅርብ ጊዜ የዕለታዊ ጉርሻ ታሪክ',
+          dailyHistoryEmpty: 'እስካሁን የተወሰደ ዕለታዊ ጉርሻ የለም።',
+          waysToEarn: 'ሽልማት ማግኛ መንገዶች',
+          cardTasksDesc: 'ዳሰሳዎች፣ የመረጃ ማረጋገጫ እና አጫጭር ግምገማዎች።',
+          cardTasksCta: 'ስራዎችን ይመልከቱ →',
+          cardGamesDesc: 'Gold Vault Reflex እዚህ ይጫወቱ + የአጋር ጨዋታዎች።',
+          cardGamesCta: 'አሁን ይጫወቱ →',
+          cardAdsDesc: 'አጫጭር ማስታወቂያዎችን ከሰዓት ቆጣሪ ጋር ይመልከቱ።',
+          cardAdsCta: 'ይመልከቱ →',
+          cardWalletDesc: 'ኢትዮጵያ (CBE / CBE Birr / ቴሌብር) እና ዓለም አቀፍ (PayPal / Wise / USDT)።',
+          cardWalletCta: 'ቦርሳ ክፈት →',
+          recentLedger: 'የቅርብ ጊዜ እንቅስቃሴ',
+          viewAll: 'ሙሉ ታሪክ ይመልከቱ',
+          signInLedger: 'የራስዎን ዕለታዊ ጉርሻ፣ ስራ፣ ጨዋታ እና የማውጫ ታሪክ ለማየት ይግቡ።',
+          noActivity: 'እስካሁን የተመዘገበ እንቅስቃሴ የለም።',
+          noActivitySub: 'እዚህ ለማየት ዕለታዊ ጉርሻ ይውሰዱ፣ ስራ ያጠናቅቁ ወይም ጨዋታ ይጫወቱ።',
+          railsTitle: 'የተዘጋጁ የክፍያ መንገዶች',
+          railsSub: 'የክፍያ አቅራቢዎች አልተገናኙም',
+          railsDesc: 'ትክክለኛ የክፍያ API በደህንነቱ የተጠበቀ ባክኤንድ እስኪገናኝ ድረስ የማውጫ ጥያቄዎችን ለማዘጋጀት ያገለግላሉ።',
+          inviteCta: 'ጓደኞችን ይጋብዙ →',
+          boardCta: 'የDEMO ደረጃ ሰንጠረዥ →'
+        },
+        tasks: {
+          tag: 'አጫጭር ስራዎች',
+          title: 'ለDEMO ሽልማት ስራዎችን ያጠናቅቁ',
+          subtitle: 'የተላኩ ስራዎች በመጠባበቅ ላይ (DEMO) ይሆናሉ። ትክክለኛ ክፍያ የባክኤንድ ግምገማ ይጠይቃል።',
+          all: 'ሁሉም',
+          demoEst: 'የDEMO ግምት',
+          pendingReview: 'ግምገማ በመጠባበቅ ላይ',
+          startTask: 'ስራ ጀምር',
+          proofLabel: 'መልስዎ / የማጠናቀቂያ ማስረጃ *',
+          proofPlaceholder: 'አስተያየትዎን ወይም መልስዎን እዚህ ይጻፉ...',
+          submitTask: 'ስራውን ላክ',
+          statusPending: 'ሁኔታ: በመጠባበቅ ላይ'
+        },
+        games: {
+          tag: 'የጨዋታ ማዕከል',
+          title: 'ጨዋታ በመጫወት ሽልማት ያግኙ',
+          subtitle: 'የውስጥ ጨዋታችንን ይጫወቱ ወይም የአጋር ጨዋታዎችን ይመልከቱ (ለትክክለኛ ገንዘብ Game SDK ያስፈልጋል)።',
+          miniTag: 'ቀጥታ ሚኒ-ጨዋታ',
+          miniTitle: 'Gold Vault Reflex',
+          miniDesc: 'በ15 ሰከንድ ውስጥ የሚያበራውን የወርቅ ሳንቲም በተቻለ መጠን ይንኩ። 8+ ነጥብ ካገኙ የDEMO ሽልማት ይመዘገባል!',
+          score: 'ነጥብ',
+          timeLeft: 'ቀሪ ሰዓት',
+          startBtn: 'የ15 ሰከንድ ውድድር ጀምር',
+          restartBtn: 'እንደገና ጀምር',
+          offerTitle: 'የአጋር ጨዋታ ቅናሾች (DEMO እይታ)',
+          offerBadge: 'Offerwall SDK ያስፈልጋል',
+          sdkInfo: 'የSDK መረጃ'
+        },
+        ads: {
+          tag: 'የማስታወቂያ ፖርታል',
+          title: 'ማስታወቂያዎችን ይመልከቱ',
+          subtitle: 'የሙከራ ማስታወቂያ ማጫወቻ (DEMO)። ለትክክለኛ አገልግሎት AdMob ወይም Unity Ads ከS2S ማረጋገጫ ጋር ያስፈልጋል።',
+          clipLabel: 'ማስታወቂያ',
+          demoCredit: 'የDEMO ክሬዲት',
+          watchBtn: 'ማስታወቂያ እይ',
+          playerTitle: 'የሙከራ ማስታወቂያ ማጫወቻ',
+          closeForfeit: 'ዝጋ (ተው)',
+          watching: 'ማስታወቂያ በመታየት ላይ...',
+          waitBtn: 'ሰዓቱ እስኪያልቅ ይጠብቁ...',
+          completeText: 'እይታው ተጠናቋል! የDEMO ሽልማቱን ይመዝግቡ።',
+          claimBtn: 'የDEMO ሽልማት ውሰድ'
+        },
+        wallet: {
+          tag: 'ቦርሳ እና ክፍያዎች',
+          title: 'የሂሳብ እና የገንዘብ ማውጫ ማዕከል',
+          verifiedCard: 'የተረጋገጠ ገንዘብ',
+          verifiedSub: 'የሰርቨር ማረጋገጫ ይጠይቃል',
+          demoCard: 'በመጠባበቅ ላይ (DEMO)',
+          demoSub: 'በሙከራ የተገኘ (DEMO)',
+          reqCard: 'የማውጫ ጥያቄዎች',
+          reqSub: 'በመጠባበቅ ላይ (ያልተከፈለ)',
+          withdrawTitle: 'የገንዘብ ማውጫ ጥያቄ ቅጽ',
+          ethTab: '🇪🇹 የኢትዮጵያ ክፍያዎች (ETB)',
+          globalTab: '🌐 ዓለም አቀፍ ክፍያዎች',
+          notConnectedBadge: 'አቅራቢው አልተገናኘም — ደህንነቱ የተጠበቀ ባክኤንድ ያስፈልጋል',
+          ethNote: 'የኢትዮጵያ ብር (ETB) አማራጮች፦ CBE፣ CBE Birr እና ቴሌብር። ትክክለኛ የክፍያ API እስኪገናኝ እንደ DEMO ይቀመጣሉ።',
+          globalNote: 'ዓለም አቀፍ አማራጮች፦ PayPal፣ Wise እና USDT (TRC-20)። በአሁኑ ጊዜ ምንም አቅራቢ አልተገናኘም።',
+          payoutMethod: 'የክፍያ ዘዴ',
+          minLabel: 'ዝቅተኛ',
+          amountLabel: 'መጠን (በUSD ተመን — የDEMO ሂሳብ:',
+          estConversion: 'የETB ግምታዊ መጠን (DEMO)፦',
+          submitWithdraw: 'የማውጫ ጥያቄ ላክ (DEMO)',
+          historyTitle: 'የግብይት ታሪክ',
+          noTx: 'በዚህ ምድብ ምንም ግብይት የለም።',
+          filters: { all: 'ሁሉም', task: 'ስራዎች', game: 'ጨዋታዎች', ad: 'ማስታወቂያ', bonus: 'ዕለታዊ ጉርሻ', referral: 'ግብዣ', withdrawal: 'ማውጫ' },
+          statusPending: 'በመጠባበቅ ላይ',
+          statusNotPaid: 'በመጠባበቅ ላይ (ያልተከፈለ)'
+        },
+        leaderboard: {
+          tag: 'የማህበረሰብ ደረጃዎች',
+          title: 'ዓለም አቀፍ የደረጃ ሰንጠረዥ (DEMO)',
+          noticeTitle: 'የDEMO ደረጃ ሰንጠረዥ — የናሙና ተጠቃሚዎች እና ነጥቦች',
+          noticeDesc: 'ከዚህ በታች ያሉት ደረጃዎች በግልጽ የተሰየሙ የናሙና ተጠቃሚዎችን እና የDEMO ነጥቦችን ይጠቀማሉ። ትክክለኛ ደረጃ የባክኤንድ ዳታቤዝ ይፈልጋል።',
+          yourRankPrefix: 'የአሁኑ የDEMO ደረጃዎ፦',
+          rank: 'ደረጃ',
+          user: 'ተጠቃሚ',
+          country: 'ሀገር',
+          points: 'የDEMO ነጥብ',
+          youBadge: 'እርስዎ (DEMO)',
+          localBadge: 'የአካባቢ (DEMO)',
+          sampleBadge: 'ናሙና DEMO'
+        },
+        referrals: {
+          tag: 'ጓደኞችን ይጋብዙ',
+          title: 'የግብዣ (Referral) ፕሮግራም',
+          subtitle: 'ልዩ የግብዣ ኮድዎን እና ሊንክዎን ያጋሩ። የባክኤንድ ማረጋገጫ እስኪገናኝ ድረስ ሽልማቶች DEMO / በመጠባበቅ ላይ ናቸው።',
+          cardTitle: 'የእርስዎ የግብዣ ኮድ እና ሊንክ',
+          uniqueCode: 'ልዩ የግብዣ ኮድ',
+          copyCode: 'ኮድ ቅዳ',
+          shareBtn: 'የግብዣ ሊንክ አጋራ',
+          totalEarnedLabel: 'ጠቅላላ የግብዣ ሽልማቶች (DEMO)',
+          testHint: 'በአካባቢ ለመሞከር፦ ኮድዎን ይቅዱ፣ ይውጡ፣ አዲስ ተጠቃሚ በኮዱ ይመዝገቡ፣ ከዚያ ተመልሰው ይግቡ።',
+          invitedTitle: 'የተጋበዙ ጓደኞች',
+          bonusPerInvite: 'የDEMO ጉርሻ / ግብዣ',
+          noRefs: 'እስካሁን የተጋበዘ ጓደኛ የለም።'
+        },
+        settings: {
+          tag: 'መለያ እና አወቃቀር',
+          title: 'መገለጫ፣ ቅንብሮች እና የውህደት ሁኔታ',
+          profileTitle: 'የተጠቃሚ መገለጫ እና ምርጫዎች',
+          languageLabel: 'የመተግበሪያ ቋንቋ',
+          currencyLabel: 'ተመራጭ ምንዛሬ',
+          defaultMethod: 'ነባሪ የማውጫ ዘዴ',
+          savedAccount: 'የተቀመጠ የባንክ ሂሳብ / CBE / ስልክ / ኢሜይል',
+          savedAccountPh: '1000XXXXXXXXX (CBE) / +251... / ኢሜይል',
+          emailOptIn: 'ባክኤንድ ሲገናኝ የኢሜይል ማሳወቂያዎችን ተቀበል',
+          saveBtn: 'ቅንብሮችን አስቀምጥ',
+          resetBtn: 'የDEMO መረጃን ዳግም አስጀምር',
+          checklistTitle: 'የምርት ዝግጁነት የውህደት ዝርዝር',
+          checklistDesc: 'Earnova የውሸት ክፍያ አያሳይም። ከዚህ በታች በአካባቢ የሚሰሩ እና የባክኤንድ/አቅራቢ ውህደት የሚፈልጉት ተዘርዝረዋል፦',
+          c1Title: '✓ UI፣ የEN/AM ትርጉም፣ ዕለታዊ ጉርሻ፣ ደረጃ ሰንጠረዥ እና ጨዋታ',
+          c1Status: 'ይሰራል (በአካባቢ)',
+          c1Desc: 'ሁሉም ገጾች፣ የእንግሊዝኛ/አማርኛ መቀየሪያ፣ የ24 ሰዓት ዕለታዊ ጉርሻ ገደብ፣ Gold Vault Reflex እና DEMO ሰንጠረዥ በብራውዘር ይሰራሉ።',
+          c2Title: '⚠ ደህንነቱ የተጠበቀ ባክኤንድ፣ የዕለታዊ ጉርሻ እና የግብዣ ጥበቃ',
+          c2Status: 'ያስፈልጋል',
+          c2Desc: 'ትክክለኛ የሰርቨር ማረጋገጫ፣ የ24 ሰዓት ዕለታዊ ጉርሻ ቁጥጥር፣ የግብዣ ማጭበርበር መከላከያ እና የስራ ግምገማ ያስፈልጋል።',
+          c3Title: '⚠ የማስታወቂያ አውታረመረቦች እና የጨዋታ SDKዎች',
+          c3Status: 'ያስፈልጋል',
+          c3Desc: 'Google AdMob፣ Unity Ads ወይም AppLovin MAX እና Offerwall SDK ከS2S ማረጋገጫ ጋር ያገናኙ።',
+          c4Title: '⚠ ኢትዮጵያ (CBE / CBE Birr / ቴሌብር) እና ዓለም አቀፍ (PayPal / Wise / USDT)',
+          c4Status: 'አልተገናኘም',
+          c4Desc: 'እውነተኛ የገንዘብ ማውጫ ከመጀመሩ በፊት ፈቃድ ያላቸው የክፍያ APIዎችን እና የKYC ማረጋገጫን በባክኤንድ ላይ ያገናኙ።'
+        },
+        footerDesc: 'ለኢትዮጵያ (CBE፣ CBE Birr፣ ቴሌብር) እና ለዓለም አቀፍ ክፍያዎች (PayPal፣ Wise፣ USDT) የተዘጋጀ የአጫጭር ስራዎች፣ ዕለታዊ ጉርሻ እና ጨዋታዎች የሙከራ መተግበሪያ።',
+        toasts: {
+          signedIn: 'ገብተዋል፦',
+          loggedOut: 'ወጥተዋል።',
+          invalidCreds: 'ኢሜይል ወይም የይለፍ ቃል ትክክል አይደለም። የሙከራ መግቢያን ይሞክሩ።',
+          emailExists: 'ይህ ኢሜይል ቀድሞ ተመዝግቧል።',
+          refNotFound: 'የግብዣ ኮዱ አልተገኘም (መለያው ያለ ግብዣ ተፈጥሯል)።',
+          currencySet: 'የማሳያ ምንዛሬ ተቀይሯል፦',
+          langSet: 'ቋንቋ ወደ አማርኛ ተቀይሯል።',
+          bonusClaimed: '+25 DEMO ነጥብ ተወስዷል! ቀጣዩ የሚገኘው፦',
+          bonusAlready: 'ባለፉት 24 ሰዓታት ውስጥ ዕለታዊ ጉርሻ ወስደዋል። ቀጣዩ የሚገኘው፦',
+          copiedCode: 'የግብዣ ኮድ ተቀድቷል!',
+          copiedLink: 'የግብዣ ሊንክ ተቀድቷል!',
+          profileSaved: 'መገለጫ፣ ቋንቋ እና የክፍያ ምርጫዎች ተቀምጠዋል።',
+          taskSubmitted: 'ስራው ተልኳል! በDEMO ሂሳብ ተመዝግቧል።',
+          gameWon: 'ጥሩ ፍጥነት! በDEMO ሂሳብ ተመዝግቧል።',
+          gameLowScore: 'ሰዓቱ አልቋል! የDEMO ሽልማት ለማግኘት 8+ ያግኙ።',
+          sdkNotice: 'የአጋር ጨዋታዎች የተረጋገጠ Offerwall SDK (ለምሳሌ Tapjoy፣ Adjoe) ውህደት ይፈልጋሉ።',
+          adClaimed: 'የማስታወቂያ እይታ በDEMO ሂሳብ ተመዝግቧል።',
+          invalidAmount: 'እባክዎ ትክክለኛ የገንዘብ መጠን ያስገቡ።',
+          insufficientDemo: 'በቂ የDEMO ሂሳብ የለዎትም። መጀመሪያ የDEMO ሽልማቶችን ያግኙ።',
+          minWithdraw: 'ለዚህ ዘዴ ዝቅተኛው የማውጫ መጠን',
+          withdrawLogged: 'የDEMO የማውጫ ጥያቄ ተመዝግቧል (አቅራቢው አልተገናኘም፣ እውነተኛ ገንዘብ አልተላከም)።',
+          resetConfirm: 'ሁሉንም የአካባቢ DEMO ግብይቶች፣ ዕለታዊ ጉርሻዎች፣ ስራዎች እና ግብዣዎች ዳግም ማስጀመር ይፈልጋሉ?',
+          resetDone: 'የአካባቢ DEMO መረጃ ዳግም ተጀምሯል።'
+        }
+      }
+    };
+
+    const CONFIG = {
+      KEYS: {
+        USERS: 'earnova_users_v1',
+        SESSION: 'earnova_session_v1',
+        TRANSACTIONS: 'earnova_tx_v1',
+        REFERRALS: 'earnova_refs_v1',
+        COMPLETED_TASKS: 'earnova_done_tasks_v1',
+        DAILY_BONUS: 'earnova_daily_bonus_v1',
+        LANG: 'earnova_lang_v1'
+      },
+      CURRENCIES: {
+        USD: { code: 'USD', symbol: '$', rate: 1 },
+        ETB: { code: 'ETB', symbol: 'Br ', rate: 124 },
+        EUR: { code: 'EUR', symbol: '€', rate: 0.92 },
+        GBP: { code: 'GBP', symbol: '£', rate: 0.79 },
+        KES: { code: 'KES', symbol: 'KSh ', rate: 129 },
+        AED: { code: 'AED', symbol: 'AED ', rate: 3.67 }
+      },
+      COUNTRIES: [
+        'Ethiopia',
+        'United States',
+        'United Kingdom',
+        'Kenya',
+        'United Arab Emirates',
+        'Germany',
+        'Canada',
+        'India',
+        'Nigeria',
+        'Global / Other'
+      ],
+      PAYOUT_METHODS: [
+        {
+          id: 'cbe_bank',
+          group: 'ethiopia',
+          nameEn: 'Commercial Bank of Ethiopia (CBE)',
+          nameAm: 'የኢትዮጵያ ንግድ ባንክ (CBE)',
+          regionEn: 'Ethiopia (ETB)',
+          regionAm: 'ኢትዮጵያ (ETB)',
+          minUsd: 5,
+          fieldEn: 'CBE Account Number (13 digits)',
+          fieldAm: 'የCBE ሂሳብ ቁጥር (13 አሃዝ)',
+          placeholder: '1000XXXXXXXXX',
+          badgeEn: 'ETB • Not Connected',
+          badgeAm: 'ETB • አልተገናኘም'
+        },
+        {
+          id: 'cbe_birr',
+          group: 'ethiopia',
+          nameEn: 'CBE Birr Mobile Wallet',
+          nameAm: 'CBE Birr የሞባይል ቦርሳ',
+          regionEn: 'Ethiopia (ETB)',
+          regionAm: 'ኢትዮጵያ (ETB)',
+          minUsd: 2,
+          fieldEn: 'CBE Birr Phone Number',
+          fieldAm: 'የCBE Birr ስልክ ቁጥር',
+          placeholder: '+251 9XX XXX XXX',
+          badgeEn: 'ETB • Not Connected',
+          badgeAm: 'ETB • አልተገናኘም'
+        },
+        {
+          id: 'telebirr',
+          group: 'ethiopia',
+          nameEn: 'Telebirr Mobile Money',
+          nameAm: 'ቴሌብር (Telebirr)',
+          regionEn: 'Ethiopia (ETB)',
+          regionAm: 'ኢትዮጵያ (ETB)',
+          minUsd: 2,
+          fieldEn: 'Telebirr Phone Number',
+          fieldAm: 'የቴሌብር ስልክ ቁጥር',
+          placeholder: '+251 9XX XXX XXX',
+          badgeEn: 'ETB • Not Connected',
+          badgeAm: 'ETB • አልተገናኘም'
+        },
+        {
+          id: 'paypal',
+          group: 'global',
+          nameEn: 'PayPal',
+          nameAm: 'PayPal',
+          regionEn: 'Global (USD / EUR)',
+          regionAm: 'ዓለም አቀፍ (USD / EUR)',
+          minUsd: 5,
+          fieldEn: 'PayPal Email Address',
+          fieldAm: 'የPayPal ኢሜይል',
+          placeholder: 'you@example.com',
+          badgeEn: 'Global • Not Connected',
+          badgeAm: 'ዓለም አቀፍ • አልተገናኘም'
+        },
+        {
+          id: 'wise',
+          group: 'global',
+          nameEn: 'Wise (International Bank Transfer)',
+          nameAm: 'Wise (ዓለም አቀፍ ባንክ)',
+          regionEn: 'Global (Multi-Currency)',
+          regionAm: 'ዓለም አቀፍ',
+          minUsd: 10,
+          fieldEn: 'Wise Email or IBAN',
+          fieldAm: 'Wise ኢሜይል ወይም IBAN',
+          placeholder: 'IBAN / Wise Email',
+          badgeEn: 'Global • Not Connected',
+          badgeAm: 'ዓለም አቀፍ • አልተገናኘም'
+        },
+        {
+          id: 'usdt',
+          group: 'global',
+          nameEn: 'USDT (TRC-20)',
+          nameAm: 'USDT (TRC-20)',
+          regionEn: 'Worldwide',
+          regionAm: 'ዓለም አቀፍ',
+          minUsd: 10,
+          fieldEn: 'USDT TRC-20 Wallet Address',
+          fieldAm: 'USDT TRC-20 ቦርሳ አድራሻ',
+          placeholder: 'T...',
+          badgeEn: 'Global • Not Connected',
+          badgeAm: 'ዓለም አቀፍ • አልተገናኘም'
+        }
+      ],
+      MICROTASKS: [
+        { id: 't-1', titleEn: 'Evaluate Local Delivery App Usability', titleAm: 'የአካባቢ ማድረሻ መተግበሪያ አጠቃቀምን ይገምግሙ', catEn: 'App Feedback', catAm: 'የመተግበሪያ ግምገማ', estMinutes: 3, demoRewardUsd: 0.45, instEn: 'Answer 3 short questions about mobile checkout clarity and submit your UX note.', instAm: 'ስለ ሞባይል ክፍያ ግልጽነት 3 አጫጭር ጥያቄዎችን ይመልሱ እና አስተያየትዎን ይላኩ።' },
+        { id: 't-2', titleEn: 'Verify Business Operating Hours Listing', titleAm: 'የንግድ ሥራ ሰዓት መረጃን ያረጋግጡ', catEn: 'Data Verification', catAm: 'መረጃ ማረጋገጥ', estMinutes: 2, demoRewardUsd: 0.30, instEn: 'Confirm sample business formatting and report any missing contact fields.', instAm: 'የናሙና ንግድ መረጃ አቀማመጥን ያረጋግጡ እና የጎደለ መረጃ ካለ ይጥቀሱ።' },
+        { id: 't-3', titleEn: 'Translate 5 Short Retail Phrases (EN ↔ AM)', titleAm: '5 አጫጭር የግብይት ሐረጎችን ይተርጉሙ (EN ↔ AM)', catEn: 'Language', catAm: 'ቋንቋ', estMinutes: 4, demoRewardUsd: 0.65, instEn: 'Provide natural phrasing for 3 sample e-commerce button labels.', instAm: 'ለ3 የመደብር አዝራሮች ተፈጥሯዊ የአማርኛ/እንግሊዝኛ አገላለጽ ይጻፉ።' },
+        { id: 't-4', titleEn: 'Categorize Product Images (Electronics vs Home)', titleAm: 'የምርት ምስሎችን ይመድቡ (ኤሌክትሮኒክስ / የቤት እቃ)', catEn: 'AI Data Tagging', catAm: 'የምስል ምደባ', estMinutes: 2, demoRewardUsd: 0.25, instEn: 'Select the accurate product tag and explain one visual attribute.', instAm: 'ትክክለኛውን የምርት መለያ ይምረጡ እና አንድ ባህሪ ይግለጹ።' },
+        { id: 't-5', titleEn: 'Global Consumer Survey: Digital Banking', titleAm: 'የዲጂታል ባንክ አጠቃቀም ዳሰሳ', catEn: 'Surveys', catAm: 'ዳሰሳ', estMinutes: 5, demoRewardUsd: 0.80, instEn: 'Share your preferences on mobile wallets (e.g., CBE Birr, Telebirr, PayPal).', instAm: 'ስለ ሞባይል ቦርሳዎች (ለምሳሌ CBE Birr፣ ቴሌብር፣ PayPal) ምርጫዎን ያጋሩ።' }
+      ],
+      PARTNER_GAMES: [
+        { id: 'g-2', titleEn: 'Crypto Miner Tycoon (Sample DEMO)', titleAm: 'Crypto Miner Tycoon (ናሙና DEMO)', genreEn: 'Strategy', genreAm: 'ስትራቴጂ', milestoneEn: 'Reach Vault Level 5', milestoneAm: 'ደረጃ 5 ላይ ይድረሱ', demoRewardUsd: 1.50 },
+        { id: 'g-3', titleEn: 'Global Trivia Masters (Sample DEMO)', titleAm: 'Global Trivia Masters (ናሙና DEMO)', genreEn: 'Quiz', genreAm: 'ጥያቄና መልስ', milestoneEn: 'Win 3 Daily Matches', milestoneAm: '3 ዕለታዊ ጨዋታዎችን ያሸንፉ', demoRewardUsd: 0.90 },
+        { id: 'g-4', titleEn: 'Word Atlas Explorer (Sample DEMO)', titleAm: 'Word Atlas Explorer (ናሙና DEMO)', genreEn: 'Puzzle', genreAm: 'እንቆቅልሽ', milestoneEn: 'Complete 15 Stages', milestoneAm: '15 ደረጃዎችን ያጠናቅቁ', demoRewardUsd: 1.20 }
+      ],
+      AD_CAMPAIGNS: [
+        { id: 'ad-1', sponsorEn: 'Sample Partner (DEMO): Cloud Hosting', sponsorAm: 'የናሙና አጋር (DEMO)፦ Cloud Hosting', durationSec: 8, demoRewardUsd: 0.05, titleEn: 'Scale Your App Worldwide with 99.9% Uptime', titleAm: 'መተግበሪያዎን በዓለም ዙሪያ ያሳድጉ' },
+        { id: 'ad-2', sponsorEn: 'Sample Partner (DEMO): Addis Fintech', sponsorAm: 'የናሙና አጋር (DEMO)፦ Addis Fintech', durationSec: 10, demoRewardUsd: 0.08, titleEn: 'Connecting East African Businesses to Digital Tools', titleAm: 'የምስራቅ አፍሪካ ንግዶችን ከዲጂታል መሳሪያዎች ጋር ማገናኘት' },
+        { id: 'ad-3', sponsorEn: 'Sample Partner (DEMO): Pro Suite', sponsorAm: 'የናሙና አጋር (DEMO)፦ Pro Suite', durationSec: 6, demoRewardUsd: 0.04, titleEn: 'Smart Invoices & Multi-Currency Tracking', titleAm: 'ብልጥ ደረሰኞች እና የብዙ ምንዛሬ ክትትል' }
+      ],
+      SAMPLE_LEADERBOARD: [
+        { id: 'sample-1', name: 'Dawit M. (Sample DEMO)', country: 'Ethiopia', points: 420, isSample: true },
+        { id: 'sample-2', name: 'Sara K. (Sample DEMO)', country: 'United States', points: 365, isSample: true },
+        { id: 'sample-3', name: 'Liya T. (Sample DEMO)', country: 'Ethiopia', points: 290, isSample: true },
+        { id: 'sample-4', name: 'Daniel R. (Sample DEMO)', country: 'United Kingdom', points: 215, isSample: true },
+        { id: 'sample-5', name: 'Hana G. (Sample DEMO)', country: 'Kenya', points: 140, isSample: true }
+      ],
+      DAILY_BONUS_POINTS: 25,
+      DAILY_BONUS_USD: 0.25,
+      DAILY_BONUS_COOLDOWN_MS: 24 * 60 * 60 * 1000,
+      REFERRAL_BONUS_USD: 1.00
+    };
+
+    /**
+     * ============================================================================
+     * SAFE STORAGE LAYER (LOCAL PROTOTYPE PERSISTENCE + IN-MEMORY FALLBACK)
+     * ============================================================================
+     */
+    const MemoryFallback = {};
+
+    function readStorage(key) {
+      try {
+        return window.localStorage.getItem(key);
+      } catch (err) {
+        return Object.prototype.hasOwnProperty.call(MemoryFallback, key) ? MemoryFallback[key] : null;
+      }
+    }
+
+    function writeStorage(key, value) {
+      try {
+        window.localStorage.setItem(key, value);
+      } catch (err) {
+        MemoryFallback[key] = value;
+      }
+    }
+
+    function removeStorage(key) {
+      try {
+        window.localStorage.removeItem(key);
+      } catch (err) {
+        delete MemoryFallback[key];
+      }
+    }
+
+    function safeJsonParse(raw, fallback) {
+      if (!raw) return fallback;
+      try {
+        const parsed = JSON.parse(raw);
+        return parsed === null || parsed === undefined ? fallback : parsed;
+      } catch (err) {
+        return fallback;
+      }
+    }
+
+    const Store = {
+      init() {
+        if (!readStorage(CONFIG.KEYS.USERS)) {
+          const demoUser = {
+            id: 'u-demo',
+            name: 'Abebe Bikila (DEMO)',
+            email: 'demo@earnova.app',
+            password: 'demo123',
+            country: 'Ethiopia',
+            currency: 'USD',
+            language: 'en',
+            referralCode: 'EARN-ABE88',
+            preferredMethod: 'cbe_bank',
+            payoutAccount: '',
+            notifyEmail: true,
+            createdAt: new Date().toISOString().slice(0, 10)
+          };
+          writeStorage(CONFIG.KEYS.USERS, JSON.stringify([demoUser]));
+        }
+        if (!readStorage(CONFIG.KEYS.TRANSACTIONS)) writeStorage(CONFIG.KEYS.TRANSACTIONS, JSON.stringify([]));
+        if (!readStorage(CONFIG.KEYS.REFERRALS)) writeStorage(CONFIG.KEYS.REFERRALS, JSON.stringify([]));
+        if (!readStorage(CONFIG.KEYS.COMPLETED_TASKS)) writeStorage(CONFIG.KEYS.COMPLETED_TASKS, JSON.stringify([]));
+        if (!readStorage(CONFIG.KEYS.DAILY_BONUS)) writeStorage(CONFIG.KEYS.DAILY_BONUS, JSON.stringify({}));
+      },
+      getUsers() {
+        const list = safeJsonParse(readStorage(CONFIG.KEYS.USERS), []);
+        return Array.isArray(list) ? list : [];
+      },
+      saveUsers(u) { writeStorage(CONFIG.KEYS.USERS, JSON.stringify(u)); },
+      getSession() { return safeJsonParse(readStorage(CONFIG.KEYS.SESSION), null); },
+      setSession(user) {
+        if (user) writeStorage(CONFIG.KEYS.SESSION, JSON.stringify(user));
+        else removeStorage(CONFIG.KEYS.SESSION);
+      },
+      getTransactions(userId) {
+        const all = safeJsonParse(readStorage(CONFIG.KEYS.TRANSACTIONS), []);
+        const list = Array.isArray(all) ? all : [];
+        return userId ? list.filter(t => t && t.userId === userId) : list;
+      },
+      addTransaction(tx) {
+        const all = this.getTransactions();
+        all.unshift(tx);
+        writeStorage(CONFIG.KEYS.TRANSACTIONS, JSON.stringify(all));
+      },
+      getReferrals(userId) {
+        const all = safeJsonParse(readStorage(CONFIG.KEYS.REFERRALS), []);
+        const list = Array.isArray(all) ? all : [];
+        return userId ? list.filter(r => r && r.referrerId === userId) : list;
+      },
+      addReferral(ref) {
+        const all = this.getReferrals();
+        all.unshift(ref);
+        writeStorage(CONFIG.KEYS.REFERRALS, JSON.stringify(all));
+      },
+      getCompletedTasks(userId) {
+        const all = safeJsonParse(readStorage(CONFIG.KEYS.COMPLETED_TASKS), []);
+        const list = Array.isArray(all) ? all : [];
+        return list.filter(x => x && x.userId === userId).map(x => x.taskId);
+      },
+      markTaskDone(userId, taskId) {
+        const all = safeJsonParse(readStorage(CONFIG.KEYS.COMPLETED_TASKS), []);
+        const list = Array.isArray(all) ? all : [];
+        list.push({ userId, taskId });
+        writeStorage(CONFIG.KEYS.COMPLETED_TASKS, JSON.stringify(list));
+      },
+      getDailyBonusMap() {
+        const map = safeJsonParse(readStorage(CONFIG.KEYS.DAILY_BONUS), {});
+        return (map && typeof map === 'object' && !Array.isArray(map)) ? map : {};
+      },
+      getDailyBonusEntry(userId) {
+        if (!userId) return { lastClaimedAt: 0, history: [] };
+        const raw = this.getDailyBonusMap()[userId];
+        if (typeof raw === 'string' && raw) {
+          const parsed = new Date(raw + 'T00:00:00').getTime();
+          return {
+            lastClaimedAt: Number.isFinite(parsed) ? parsed : 0,
+            history: []
+          };
+        }
+        if (raw && typeof raw === 'object') {
+          return {
+            lastClaimedAt: safeNumber(raw.lastClaimedAt, 0),
+            history: Array.isArray(raw.history) ? raw.history : []
+          };
+        }
+        return { lastClaimedAt: 0, history: [] };
+      },
+      recordDailyBonusClaim(userId, entry) {
+        if (!userId) return;
+        const map = this.getDailyBonusMap();
+        const existing = this.getDailyBonusEntry(userId);
+        const nextHistory = [entry, ...existing.history].slice(0, 10);
+        map[userId] = {
+          lastClaimedAt: entry.claimedAtMs,
+          lastClaimDate: entry.claimedAtIso,
+          history: nextHistory
+        };
+        writeStorage(CONFIG.KEYS.DAILY_BONUS, JSON.stringify(map));
+      },
+      getSavedLang() {
+        const lang = readStorage(CONFIG.KEYS.LANG);
+        return lang === 'am' ? 'am' : 'en';
+      },
+      setSavedLang(lang) {
+        writeStorage(CONFIG.KEYS.LANG, lang === 'am' ? 'am' : 'en');
+      },
+      resetAll() {
+        removeStorage(CONFIG.KEYS.TRANSACTIONS);
+        removeStorage(CONFIG.KEYS.REFERRALS);
+        removeStorage(CONFIG.KEYS.COMPLETED_TASKS);
+        removeStorage(CONFIG.KEYS.DAILY_BONUS);
+        this.init();
+      }
+    };
+
+    /**
+     * ============================================================================
+     * HELPERS, TRANSLATION, 24H BONUS STATUS & BALANCE CALCULATOR
+     * ============================================================================
+     */
+    function esc(v) {
+      if (v === null || v === undefined) return '';
+      return String(v)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeNumber(val, fallback = 0) {
+      const n = Number(val);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    function roundUsd(val) {
+      return Math.round(safeNumber(val, 0) * 100) / 100;
+    }
+
+    function fmtMoney(usd, currencyCode) {
+      const activeCode = currencyCode || (window.App && App.state ? App.state.currency : 'USD');
+      const c = CONFIG.CURRENCIES[activeCode] || CONFIG.CURRENCIES.USD;
+      const safeUsd = safeNumber(usd, 0);
+      const converted = safeUsd * safeNumber(c.rate, 1);
+      const safeConverted = Number.isFinite(converted) ? converted : 0;
+      const decimals = safeConverted >= 100 ? 0 : 2;
+      return `${c.symbol}${safeConverted.toLocaleString(undefined, {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      })}`;
+    }
+
+    function formatDateTime(tsMs) {
+      if (!tsMs) return '';
+      try {
+        return new Date(tsMs).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+      } catch (err) {
+        return new Date(tsMs).toLocaleString();
+      }
+    }
+
+    function getDailyBonusStatus(userId) {
+      if (!userId) {
+        return {
+          canClaim: false,
+          lastClaimedAt: 0,
+          nextAvailableAt: 0,
+          remainingMs: 0,
+          countdownText: '00:00:00',
+          nextAvailableLabel: '',
+          history: []
+        };
+      }
+      const entry = Store.getDailyBonusEntry(userId);
+      const now = Date.now();
+      const nextAvailableAt = entry.lastClaimedAt > 0
+        ? (entry.lastClaimedAt + CONFIG.DAILY_BONUS_COOLDOWN_MS)
+        : 0;
+      const remainingMs = nextAvailableAt > now ? (nextAvailableAt - now) : 0;
+      const canClaim = remainingMs === 0;
+
+      const hrs = Math.floor(remainingMs / 3600000);
+      const mins = Math.floor((remainingMs % 3600000) / 60000);
+      const secs = Math.floor((remainingMs % 60000) / 1000);
+      const countdownText = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+      return {
+        canClaim,
+        lastClaimedAt: entry.lastClaimedAt,
+        nextAvailableAt,
+        remainingMs,
+        countdownText,
+        nextAvailableLabel: nextAvailableAt > 0 ? formatDateTime(nextAvailableAt) : '',
+        history: entry.history
+      };
+    }
+
+    function getUserBalances(userId) {
+      const emptyBalances = {
+        verifiedUsd: 0,
+        pendingDemoUsd: 0,
+        availableDemoUsd: 0,
+        totalWithdrawRequestedUsd: 0,
+        referralEarnedUsd: 0,
+        earnedCount: 0,
+        demoPoints: 0
+      };
+      if (!userId) return emptyBalances;
+
+      const txs = Store.getTransactions(userId);
+      let verifiedUsd = 0;
+      let pendingDemoUsd = 0;
+      let totalWithdrawRequestedUsd = 0;
+      let referralEarnedUsd = 0;
+      let earnedCount = 0;
+
+      txs.forEach(t => {
+        const amt = safeNumber(t && t.amountUsd, 0);
+        if (t && t.type === 'withdrawal') {
+          totalWithdrawRequestedUsd += Math.abs(amt);
+        } else if (t) {
+          if (t.status === 'verified') verifiedUsd += amt;
+          else pendingDemoUsd += amt;
+          if (t.type === 'referral') referralEarnedUsd += amt;
+          earnedCount += 1;
+        }
+      });
+
+      const availableDemoUsd = Math.max(0, roundUsd(pendingDemoUsd - totalWithdrawRequestedUsd));
+      const demoPoints = Math.round(roundUsd(pendingDemoUsd) * 100);
+      return {
+        verifiedUsd: roundUsd(verifiedUsd),
+        pendingDemoUsd: roundUsd(pendingDemoUsd),
+        availableDemoUsd: roundUsd(availableDemoUsd),
+        totalWithdrawRequestedUsd: roundUsd(totalWithdrawRequestedUsd),
+        referralEarnedUsd: roundUsd(referralEarnedUsd),
+        earnedCount: safeNumber(earnedCount, 0),
+        demoPoints: safeNumber(demoPoints, 0)
+      };
+    }
+
+    function getQueryRefCode() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        return (params.get('ref') || '').trim().toUpperCase();
+      } catch (err) {
+        return '';
+      }
+    }
+
+    function tr(path) {
+      const lang = (window.App && App.state && App.state.lang === 'am') ? 'am' : 'en';
+      const parts = path.split('.');
+      let cur = I18N[lang];
+      for (const p of parts) {
+        if (cur && Object.prototype.hasOwnProperty.call(cur, p)) cur = cur[p];
+        else { cur = null; break; }
+      }
+      if (cur !== null && cur !== undefined) return cur;
+      let fallback = I18N.en;
+      for (const p of parts) {
+        if (fallback && Object.prototype.hasOwnProperty.call(fallback, p)) fallback = fallback[p];
+        else return path;
+      }
+      return fallback;
+    }
+
+    /**
+     * ============================================================================
+     * APP CONTROLLER
+     * ============================================================================
+     */
+    const App = {
+      state: {
+        route: 'dashboard',
+        lang: 'en',
+        currency: 'USD',
+        taskFilter: 'All',
+        walletFilter: 'all',
+        withdrawGroup: 'ethiopia',
+        selectedWithdrawMethod: 'cbe_bank',
+        mobileMenuOpen: false,
+        justClaimedBonus: false,
+        bonusIntervalId: null,
+        game: { active: false, score: 0, timeLeft: 15, targetPos: 4, intervalId: null },
+        adTimer: { active: false, intervalId: null, remaining: 0, total: 0, ad: null }
+      },
+
+      init() {
+        Store.init();
+        this.state.lang = Store.getSavedLang();
+        const user = Store.getSession();
+        if (user) {
+          this.syncSessionPreferences(user);
+        }
+        const langSel = document.getElementById('lang-select');
+        const currSel = document.getElementById('currency-select');
+        if (langSel) langSel.value = this.state.lang;
+        if (currSel) currSel.value = this.state.currency;
+        document.documentElement.lang = this.state.lang;
+        this.renderChrome();
+        this.renderView();
+
+        document.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Escape') {
+            this.setMobileMenuState(false);
+            const modalRoot = document.getElementById('modal-root');
+            if (modalRoot && !modalRoot.classList.contains('hidden')) {
+              this.closeModal();
+            }
+          }
+        });
+      },
+
+      clearActiveTimers() {
+        if (this.state.game.intervalId) {
+          clearInterval(this.state.game.intervalId);
+          this.state.game.intervalId = null;
+          this.state.game.active = false;
+        }
+        if (this.state.adTimer.intervalId) {
+          clearInterval(this.state.adTimer.intervalId);
+          this.state.adTimer.intervalId = null;
+          this.state.adTimer.active = false;
+        }
+        if (this.state.bonusIntervalId) {
+          clearInterval(this.state.bonusIntervalId);
+          this.state.bonusIntervalId = null;
+        }
+      },
+
+      setLanguage(lang, silent = false) {
+        const valid = lang === 'am' ? 'am' : 'en';
+        this.state.lang = valid;
+        this.state.taskFilter = 'All';
+        Store.setSavedLang(valid);
+        document.documentElement.lang = valid;
+        const langSel = document.getElementById('lang-select');
+        if (langSel) langSel.value = valid;
+        const user = Store.getSession();
+        if (user) {
+          user.language = valid;
+          Store.setSession(user);
+          Store.saveUsers(Store.getUsers().map(u => u.id === user.id ? user : u));
+        }
+        this.renderChrome();
+        this.renderView();
+        if (!silent) this.toast(tr('toasts.langSet'), 'info');
+      },
+
+      setMobileMenuState(isOpen) {
+        this.state.mobileMenuOpen = Boolean(isOpen);
+        const menu = document.getElementById('mobile-menu');
+        const btn = document.getElementById('mobile-menu-btn');
+        const iconOpen = document.getElementById('mobile-menu-icon-open');
+        const iconClose = document.getElementById('mobile-menu-icon-close');
+
+        if (menu) menu.classList.toggle('hidden', !this.state.mobileMenuOpen);
+        if (btn) btn.setAttribute('aria-expanded', this.state.mobileMenuOpen ? 'true' : 'false');
+        if (iconOpen && iconClose) {
+          iconOpen.classList.toggle('hidden', this.state.mobileMenuOpen);
+          iconClose.classList.toggle('hidden', !this.state.mobileMenuOpen);
+        }
+      },
+
+      toggleMobileMenu() {
+        this.setMobileMenuState(!this.state.mobileMenuOpen);
+      },
+
+      navigate(route) {
+        const validRoutes = ['dashboard', 'tasks', 'games', 'ads', 'wallet', 'leaderboard', 'referrals', 'settings'];
+        const targetRoute = validRoutes.includes(route) ? route : 'dashboard';
+        this.clearActiveTimers();
+        this.state.justClaimedBonus = false;
+        this.state.route = targetRoute;
+        this.setMobileMenuState(false);
+        this.renderChrome();
+        this.renderView();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
+
+      setCurrency(code) {
+        const validCode = CONFIG.CURRENCIES[code] ? code : 'USD';
+        this.state.currency = validCode;
+        const user = Store.getSession();
+        if (user) {
+          user.currency = validCode;
+          Store.setSession(user);
+          Store.saveUsers(Store.getUsers().map(u => u.id === user.id ? user : u));
+        }
+        this.renderChrome();
+        this.renderView();
+        this.toast(`${tr('toasts.currencySet')} ${validCode}`, 'info');
+      },
+
+      toast(msg, type = 'info') {
+        const root = document.getElementById('toast-root');
+        if (!root) return;
+        const styles = {
+          success: 'bg-emerald-950/95 border-emerald-400 text-emerald-100',
+          warning: 'bg-amber-950/95 border-gold-400 text-amber-100',
+          error: 'bg-rose-950/95 border-rose-400 text-rose-100',
+          info: 'bg-obsidian-850/95 border-gold-500 text-slate-100'
+        };
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto border-l-4 rounded-xl px-4 py-3 shadow-2xl text-xs sm:text-sm flex items-center justify-between gap-3 ${styles[type] || styles.info}`;
+        el.innerHTML = `<span>${esc(msg)}</span><button type="button" onclick="this.parentElement.remove()" class="font-bold opacity-75 hover:opacity-100">&times;</button>`;
+        root.appendChild(el);
+        setTimeout(() => { if (el.parentElement) el.remove(); }, 4500);
+      },
+
+      openModal(html) {
+        const root = document.getElementById('modal-root');
+        if (!root) return;
+        root.innerHTML = `<div class="surface-card rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">${html}</div>`;
+        root.classList.remove('hidden');
+      },
+
+      closeModal() {
+        if (this.state.adTimer.intervalId) {
+          clearInterval(this.state.adTimer.intervalId);
+          this.state.adTimer.intervalId = null;
+          this.state.adTimer.active = false;
+        }
+        const root = document.getElementById('modal-root');
+        if (!root) return;
+        root.classList.add('hidden');
+        root.innerHTML = '';
+      },
+
+      /**
+       * RENDER CHROME (TOP BAR, HEADER NAV, MOBILE DRAWER, FOOTER, BOTTOM BAR)
+       */
+      renderChrome() {
+        const user = Store.getSession();
+        const bal = getUserBalances(user && user.id);
+
+        const topBar = document.getElementById('top-notice-bar');
+        if (topBar) {
+          topBar.innerHTML = `
+            <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+              <span class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-gold-400 animate-pulse shrink-0"></span>
+                <span>${esc(tr('protoTop'))}</span>
+              </span>
+              <button type="button" onclick="App.navigate('settings')" class="text-gold-400 hover:underline font-medium shrink-0">${esc(tr('checklistLink'))}</button>
+            </div>
+          `;
+        }
+
+        const sub = document.getElementById('brand-subtitle');
+        if (sub) sub.textContent = tr('brandSubtitle');
+
+        const navItems = [
+          { id: 'dashboard', label: tr('nav.dashboard'), icon: '🏠' },
+          { id: 'tasks', label: tr('nav.tasks'), icon: '✅' },
+          { id: 'games', label: tr('nav.games'), icon: '🎮' },
+          { id: 'ads', label: tr('nav.ads'), icon: '📺' },
+          { id: 'wallet', label: tr('nav.wallet'), icon: '💳' },
+          { id: 'leaderboard', label: tr('nav.leaderboard'), icon: '🏆' },
+          { id: 'referrals', label: tr('nav.referrals'), icon: '🤝' },
+          { id: 'settings', label: tr('nav.settings'), icon: '⚙️' }
+        ];
+
+        const desktopNav = document.getElementById('desktop-nav');
+        if (desktopNav) {
+          desktopNav.innerHTML = navItems.map(i => `
+            <button type="button" onclick="App.navigate('${i.id}')"
+              class="px-2 xl:px-2.5 py-2 rounded-lg transition whitespace-nowrap ${this.state.route === i.id ? 'bg-gold-500/15 text-gold-400 border border-gold-500/30 font-semibold' : 'text-slate-300 hover:text-white hover:bg-obsidian-800'}">
+              ${esc(i.label)}
+            </button>
+          `).join('');
+        }
+
+        const mobileMenu = document.getElementById('mobile-menu');
+        if (mobileMenu) {
+          mobileMenu.innerHTML = `
+            ${navItems.map(i => `
+              <button type="button" onclick="App.navigate('${i.id}')"
+                class="w-full text-left px-3 py-2.5 rounded-lg text-sm flex items-center gap-2.5 ${this.state.route === i.id ? 'bg-gold-500/15 text-gold-400 border border-gold-500/30 font-semibold' : 'text-slate-200 hover:bg-obsidian-800'}">
+                <span>${i.icon}</span><span>${esc(i.label)}</span>
+              </button>
+            `).join('')}
+            <div class="pt-2 mt-2 border-t border-white/10">
+              ${user ? `
+                <button type="button" onclick="App.logout()"
+                  class="w-full text-left px-3 py-2.5 rounded-lg text-sm text-rose-300 hover:bg-obsidian-800 flex items-center gap-2.5">
+                  <span>🚪</span><span>${esc(tr('auth.logout'))} (${esc(user.name.split(' ')[0])})</span>
+                </button>
+              ` : `
+                <button type="button" onclick="App.setMobileMenuState(false); App.openAuthModal('login')"
+                  class="w-full gold-gradient text-obsidian-950 font-bold text-sm px-3 py-2.5 rounded-lg text-center">
+                  ${esc(tr('auth.signInRegister'))}
+                </button>
+              `}
+            </div>
+          `;
+        }
+
+        const balSlot = document.getElementById('header-balance-slot');
+        if (balSlot) {
+          if (user) {
+            balSlot.innerHTML = `
+              <button type="button" onclick="App.navigate('wallet')" class="bg-obsidian-800 border border-gold-500/30 rounded-lg px-2.5 py-1.5 text-xs flex items-center gap-2 hover:border-gold-400 whitespace-nowrap">
+                <span class="text-slate-400">${esc(tr('header.verified'))}:</span>
+                <span class="font-bold text-white">${fmtMoney(bal.verifiedUsd)}</span>
+                <span class="text-slate-600">|</span>
+                <span class="text-gold-400 font-semibold">${fmtMoney(bal.availableDemoUsd)} ${esc(tr('header.demo'))}</span>
+              </button>
+            `;
+          } else {
+            balSlot.innerHTML = '';
+          }
+        }
+
+        const authSlot = document.getElementById('header-auth-slot');
+        if (authSlot) {
+          if (user) {
+            const initial = (user.name && user.name[0]) ? user.name[0].toUpperCase() : 'U';
+            authSlot.innerHTML = `
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="App.navigate('settings')" class="w-9 h-9 rounded-full gold-gradient text-obsidian-950 font-extrabold text-sm flex items-center justify-center shadow" title="${esc(user.name)}">
+                  ${esc(initial)}
+                </button>
+                <button type="button" onclick="App.logout()" class="hidden sm:inline text-xs text-slate-400 hover:text-gold-400">${esc(tr('auth.logout'))}</button>
+              </div>
+            `;
+          } else {
+            authSlot.innerHTML = `
+              <button type="button" onclick="App.openAuthModal('login')" class="gold-gradient text-obsidian-950 font-bold text-xs sm:text-sm px-3.5 py-2 rounded-lg shadow whitespace-nowrap">
+                ${esc(tr('auth.signIn'))}
+              </button>
+            `;
+          }
+        }
+
+        const footer = document.getElementById('app-footer');
+        if (footer) {
+          footer.innerHTML = `
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 text-xs text-slate-400">
+              <div>
+                <span class="font-extrabold text-white text-sm">EARN<span class="text-gold-400">OVA</span></span>
+                <p class="mt-1 max-w-md leading-relaxed">${esc(tr('footerDesc'))}</p>
+              </div>
+              <div class="flex flex-wrap gap-4 text-slate-300">
+                ${navItems.map(i => `<button type="button" onclick="App.navigate('${i.id}')" class="hover:text-gold-400">${esc(i.label)}</button>`).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        const bottomNav = document.getElementById('mobile-bottom-nav');
+        if (bottomNav) {
+          const bottomTabs = [
+            { id: 'dashboard', label: tr('mobileBottom.dashboard'), icon: '🏠' },
+            { id: 'tasks', label: tr('mobileBottom.tasks'), icon: '✅' },
+            { id: 'games', label: tr('mobileBottom.games'), icon: '🎮' },
+            { id: 'wallet', label: tr('mobileBottom.wallet'), icon: '💳' },
+            { id: 'leaderboard', label: tr('mobileBottom.leaderboard'), icon: '🏆' }
+          ];
+          bottomNav.innerHTML = bottomTabs.map(t => `
+            <button type="button" onclick="App.navigate('${t.id}')"
+              class="flex flex-col items-center justify-center gap-0.5 text-[11px] ${this.state.route === t.id ? 'text-gold-400 font-bold' : 'text-slate-400'}">
+              <span class="text-lg leading-none">${t.icon}</span>
+              <span>${esc(t.label)}</span>
+            </button>
+          `).join('');
+        }
+      },
+
+      /**
+       * AUTHENTICATION
+       */
+      openAuthModal(mode = 'login') {
+        const isLogin = mode === 'login';
+        const prefillRef = getQueryRefCode();
+        this.openModal(`
+          <div class="p-6 border-b border-white/10 flex items-center justify-between bg-obsidian-900">
+            <div>
+              <h3 class="text-xl font-extrabold text-white">${esc(isLogin ? tr('auth.signInTitle') : tr('auth.registerTitle'))}</h3>
+              <p class="text-xs text-slate-400 mt-0.5">${esc(tr('auth.protoAuthNote'))}</p>
+            </div>
+            <button type="button" onclick="App.closeModal()" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
+          </div>
+          <div class="p-6 space-y-4">
+            ${isLogin ? `
+              <div class="bg-gold-900/40 border border-gold-500/40 rounded-xl p-3.5 flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-xs font-bold text-gold-300">${esc(tr('auth.quickTest'))}</p>
+                  <p class="text-[11px] text-slate-300">${esc(tr('auth.quickTestDesc'))}</p>
+                </div>
+                <button type="button" onclick="App.demoLogin()" class="gold-gradient text-obsidian-950 font-bold text-xs px-3.5 py-2 rounded-lg shrink-0">${esc(tr('auth.demoLoginBtn'))}</button>
+              </div>
+              <form onsubmit="App.handleLogin(event)" class="space-y-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-300 mb-1">${esc(tr('auth.email'))}</label>
+                  <input id="login-email" type="email" required placeholder="you@example.com" class="w-full bg-obsidian-900 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-gold-400" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-300 mb-1">${esc(tr('auth.password'))}</label>
+                  <input id="login-pass" type="password" required placeholder="••••••••" class="w-full bg-obsidian-900 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-gold-400" />
+                </div>
+                <button type="submit" class="w-full gold-gradient text-obsidian-950 font-bold py-2.5 rounded-xl text-sm">${esc(tr('auth.signIn'))}</button>
+              </form>
+              <p class="text-center text-xs text-slate-400">${esc(tr('auth.newHere'))} <button type="button" onclick="App.openAuthModal('register')" class="text-gold-400 font-bold underline">${esc(tr('auth.createAccount'))}</button></p>
+            ` : `
+              <form onsubmit="App.handleRegister(event)" class="space-y-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-300 mb-1">${esc(tr('auth.fullName'))}</label>
+                  <input id="reg-name" type="text" required placeholder="Abebe Kebede" class="w-full bg-obsidian-900 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white" />
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">${esc(tr('auth.country'))}</label>
+                    <select id="reg-country" class="w-full bg-obsidian-900 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white">
+                      ${CONFIG.COUNTRIES.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">${esc(tr('auth.refOptional'))}</label>
+                    <input id="reg-ref" type="text" value="${esc(prefillRef)}" placeholder="EARN-..." class="w-full bg-obsidian-900 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white uppercase" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-300 mb-1">${esc(tr('auth.email'))}</label>
+                  <input id="reg-email" type="email" required placeholder="you@example.com" class="w-full bg-obsidian-900 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-300 mb-1">${esc(tr('auth.password'))}</label>
+                  <input id="reg-pass" type="password" required minlength="4" placeholder="Min 4" class="w-full bg-obsidian-900 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white" />
+                </div>
+                <button type="submit" class="w-full gold-gradient text-obsidian-950 font-bold py-2.5 rounded-xl text-sm">${esc(tr('auth.createAccount'))}</button>
+              </form>
+              <p class="text-center text-xs text-slate-400">${esc(tr('auth.alreadyHave'))} <button type="button" onclick="App.openAuthModal('login')" class="text-gold-400 font-bold underline">${esc(tr('auth.signIn'))}</button></p>
+            `}
+          </div>
+        `);
+      },
+
+      syncSessionPreferences(user) {
+        if (!user) return;
+        const curr = CONFIG.CURRENCIES[user.currency] ? user.currency : 'USD';
+        this.state.currency = curr;
+        const currSelect = document.getElementById('currency-select');
+        if (currSelect) currSelect.value = curr;
+        const method = CONFIG.PAYOUT_METHODS.find(m => m.id === user.preferredMethod);
+        if (method) {
+          this.state.selectedWithdrawMethod = method.id;
+          this.state.withdrawGroup = method.group;
+        }
+      },
+
+      demoLogin() {
+        const user = Store.getUsers().find(u => u.email === 'demo@earnova.app');
+        if (!user) return;
+        Store.setSession(user);
+        this.syncSessionPreferences(user);
+        this.closeModal();
+        this.toast(`${tr('toasts.signedIn')} ${user.name}`, 'success');
+        this.renderChrome();
+        this.renderView();
+      },
+
+      handleLogin(e) {
+        e.preventDefault();
+        const email = document.getElementById('login-email').value.trim().toLowerCase();
+        const pass = document.getElementById('login-pass').value;
+        const user = Store.getUsers().find(u => u.email.toLowerCase() === email && u.password === pass);
+        if (!user) {
+          this.toast(tr('toasts.invalidCreds'), 'error');
+          return;
+        }
+        Store.setSession(user);
+        this.syncSessionPreferences(user);
+        this.closeModal();
+        this.toast(`${tr('toasts.signedIn')} ${user.name}`, 'success');
+        this.renderChrome();
+        this.renderView();
+      },
+
+      handleRegister(e) {
+        e.preventDefault();
+        const name = document.getElementById('reg-name').value.trim();
+        const country = document.getElementById('reg-country').value;
+        const email = document.getElementById('reg-email').value.trim().toLowerCase();
+        const password = document.getElementById('reg-pass').value;
+        const refInput = document.getElementById('reg-ref').value.trim().toUpperCase();
+        const users = Store.getUsers();
+        if (users.some(u => u.email.toLowerCase() === email)) {
+          this.toast(tr('toasts.emailExists'), 'warning');
+          return;
+        }
+        const newUser = {
+          id: 'u-' + Date.now(),
+          name,
+          email,
+          password,
+          country,
+          currency: country === 'Ethiopia' ? 'ETB' : 'USD',
+          language: this.state.lang,
+          referralCode: 'EARN-' + Math.random().toString(36).substring(2, 7).toUpperCase(),
+          preferredMethod: country === 'Ethiopia' ? 'cbe_bank' : 'paypal',
+          payoutAccount: '',
+          notifyEmail: true,
+          createdAt: new Date().toISOString().slice(0, 10)
+        };
+        Store.saveUsers([...users, newUser]);
+
+        let refWarning = false;
+        if (refInput) {
+          const referrer = users.find(u => u.referralCode === refInput);
+          if (referrer) {
+            Store.addReferral({
+              id: 'ref-' + Date.now(),
+              referrerId: referrer.id,
+              friendName: name,
+              rewardUsd: CONFIG.REFERRAL_BONUS_USD,
+              status: 'Pending Verification (DEMO)',
+              createdAt: new Date().toISOString().slice(0, 10)
+            });
+            Store.addTransaction({
+              id: 'tx-' + Date.now(),
+              userId: referrer.id,
+              type: 'referral',
+              title: `Referral Bonus (DEMO): ${name}`,
+              amountUsd: CONFIG.REFERRAL_BONUS_USD,
+              status: 'pending_verification',
+              note: 'DEMO — requires backend anti-fraud verification',
+              createdAt: new Date().toLocaleString()
+            });
+          } else {
+            refWarning = true;
+          }
+        }
+
+        Store.setSession(newUser);
+        this.syncSessionPreferences(newUser);
+        this.closeModal();
+        this.toast(`${tr('toasts.signedIn')} ${name}`, 'success');
+        if (refWarning) this.toast(tr('toasts.refNotFound'), 'warning');
+        this.renderChrome();
+        this.renderView();
+      },
+
+      logout() {
+        Store.setSession(null);
+        this.state.justClaimedBonus = false;
+        this.setMobileMenuState(false);
+        this.toast(tr('toasts.loggedOut'), 'info');
+        this.navigate('dashboard');
+      },
+
+      requireAuthGate(featureTitle) {
+        return `
+          <div class="surface-card rounded-3xl p-8 sm:p-12 text-center max-w-xl mx-auto my-8">
+            <div class="w-16 h-16 rounded-2xl gold-gradient text-obsidian-950 font-black text-3xl flex items-center justify-center mx-auto mb-4 shadow-lg">E</div>
+            <h2 class="text-2xl font-extrabold text-white">${esc(featureTitle)}</h2>
+            <p class="text-sm text-slate-400 mt-2 leading-relaxed">${esc(tr('auth.gateDesc'))}</p>
+            <div class="mt-6 flex flex-wrap justify-center gap-3">
+              <button type="button" onclick="App.demoLogin()" class="gold-gradient text-obsidian-950 font-bold px-6 py-3 rounded-xl text-sm shadow">${esc(tr('auth.demoLoginBtn'))}</button>
+              <button type="button" onclick="App.openAuthModal('register')" class="bg-obsidian-800 hover:bg-obsidian-700 border border-gold-500/30 text-white font-semibold px-6 py-3 rounded-xl text-sm">${esc(tr('auth.createAccount'))}</button>
+            </div>
+          </div>
+        `;
+      },
+
+      /**
+       * MAIN ROUTER
+       */
+      renderView() {
+        const root = document.getElementById('app-root');
+        if (!root) return;
+        const routes = {
+          dashboard: () => this.views.dashboard(),
+          tasks: () => this.views.tasks(),
+          games: () => this.views.games(),
+          ads: () => this.views.ads(),
+          wallet: () => this.views.wallet(),
+          leaderboard: () => this.views.leaderboard(),
+          referrals: () => this.views.referrals(),
+          settings: () => this.views.settings()
+        };
+        const viewFn = routes[this.state.route] || routes.dashboard;
+        root.innerHTML = viewFn();
+
+        if (this.state.route === 'dashboard') {
+          this.startBonusCountdownIfNeeded();
+        }
+      },
+
+      startBonusCountdownIfNeeded() {
+        const user = Store.getSession();
+        if (!user) return;
+        const status = getDailyBonusStatus(user.id);
+        if (status.canClaim) return;
+        if (this.state.bonusIntervalId) clearInterval(this.state.bonusIntervalId);
+        this.state.bonusIntervalId = setInterval(() => {
+          const liveStatus = getDailyBonusStatus(user.id);
+          const el = document.getElementById('daily-bonus-countdown');
+          if (el) el.textContent = liveStatus.countdownText;
+          if (liveStatus.canClaim) {
+            clearInterval(this.state.bonusIntervalId);
+            this.state.bonusIntervalId = null;
+            this.state.justClaimedBonus = false;
+            this.renderView();
+          }
+        }, 1000);
+      },
+
+      /**
+       * ALL APPLICATION VIEWS
+       */
+      views: {
+        dashboard() {
+          const user = Store.getSession();
+          const bal = getUserBalances(user && user.id);
+          const recentTx = user ? Store.getTransactions(user.id).slice(0, 5) : [];
+          const bonusStatus = getDailyBonusStatus(user && user.id);
+
+          return `
+            <div class="space-y-8">
+              <!-- Hero / Balance Overview Banner -->
+              <section class="surface-card rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+                <div class="absolute -right-20 -top-20 w-72 h-72 bg-gold-500/10 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative">
+                  <div>
+                    <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-gold-400 bg-gold-500/10 border border-gold-500/30 px-3 py-1 rounded-full">
+                      🌍 ${esc(tr('dash.badge'))} • ${esc(user ? user.country : 'International')}
+                    </span>
+                    <h1 class="text-2xl sm:text-4xl font-extrabold text-white mt-3">
+                      ${user ? `${esc(tr('dash.welcome'))} <span class="gold-text">${esc(user.name.split(' ')[0])}</span>` : `${esc(tr('dash.heroTitleStart'))} <span class="gold-text">${esc(tr('dash.heroTitleGold'))}</span>`}
+                    </h1>
+                    <p class="text-sm text-slate-300 mt-2 max-w-xl">${esc(tr('dash.heroDesc'))}</p>
+                    ${!user ? `
+                      <div class="mt-5 flex flex-wrap gap-3">
+                        <button type="button" onclick="App.demoLogin()" class="gold-gradient text-obsidian-950 font-bold px-5 py-2.5 rounded-xl text-sm shadow">${esc(tr('auth.tryDemo'))}</button>
+                        <button type="button" onclick="App.openAuthModal('register')" class="bg-obsidian-800 hover:bg-obsidian-700 border border-white/15 text-white font-semibold px-5 py-2.5 rounded-xl text-sm">${esc(tr('auth.registerFree'))}</button>
+                      </div>
+                    ` : ''}
+                  </div>
+
+                  <!-- Clear Balance Cards -->
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 lg:w-[440px] shrink-0">
+                    <div class="bg-obsidian-950/90 border border-white/15 rounded-2xl p-4">
+                      <div class="flex items-center justify-between gap-1">
+                        <span class="text-xs text-slate-400">${esc(tr('dash.verifiedBal'))}</span>
+                        <span class="text-[10px] bg-white/10 text-slate-300 px-2 py-0.5 rounded-full shrink-0">${esc(tr('dash.serverVerified'))}</span>
+                      </div>
+                      <p class="text-2xl sm:text-3xl font-black text-white mt-1.5">${fmtMoney(bal.verifiedUsd)}</p>
+                      <p class="text-[11px] text-slate-500 mt-1">${esc(tr('dash.verifiedNote'))}</p>
+                    </div>
+                    <div class="bg-obsidian-950/90 border border-gold-500/40 rounded-2xl p-4">
+                      <div class="flex items-center justify-between gap-1">
+                        <span class="text-xs text-gold-300 font-medium">${esc(tr('dash.demoBal'))}</span>
+                        <span class="text-[10px] bg-gold-500/20 text-gold-400 px-2 py-0.5 rounded-full font-semibold shrink-0">${esc(tr('dash.unverifiedDemo'))}</span>
+                      </div>
+                      <p class="text-2xl sm:text-3xl font-black gold-text mt-1.5">${fmtMoney(bal.availableDemoUsd)}</p>
+                      <p class="text-[11px] text-slate-400 mt-1">${esc(tr('dash.totalLogged'))} ${fmtMoney(bal.pendingDemoUsd)} (${bal.demoPoints.toLocaleString()} ${esc(tr('ptsUnit'))})</p>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Daily Bonus Card (24-Hour Cooldown • +25 DEMO Points) -->
+              <section class="surface-card rounded-3xl p-5 sm:p-6 border border-gold-500/45 shadow-lg shadow-gold-500/5 space-y-4">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div class="flex items-start gap-3.5">
+                    <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl gold-gradient text-obsidian-950 text-2xl sm:text-3xl flex items-center justify-center shrink-0 shadow-lg shadow-gold-500/20">
+                      🎁
+                    </div>
+                    <div class="space-y-1">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="text-base sm:text-xl font-extrabold text-white">${esc(tr('dash.dailyTitle'))}</h2>
+                        <span class="text-xs font-extrabold text-obsidian-950 gold-gradient px-2.5 py-0.5 rounded-full">${esc(tr('dash.dailyBadgePts'))}</span>
+                        <span class="text-[10px] font-semibold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-full">${esc(tr('dash.dailyUnverifiedTag'))}</span>
+                      </div>
+                      <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${esc(tr('dash.dailyDesc'))}</p>
+
+                      ${user && !bonusStatus.canClaim ? `
+                        <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+                          <span class="text-amber-300 font-semibold">
+                            ⏳ ${esc(tr('dash.dailyCountdownLabel'))} <strong id="daily-bonus-countdown" class="font-mono text-gold-300">${esc(bonusStatus.countdownText)}</strong>
+                          </span>
+                          <span class="text-slate-300">
+                            🗓 ${esc(tr('dash.dailyNextAvail'))} <strong class="text-white">${esc(bonusStatus.nextAvailableLabel)}</strong>
+                          </span>
+                        </div>
+                      ` : user && bonusStatus.canClaim ? `
+                        <p class="text-xs text-emerald-400 font-semibold pt-0.5">✨ ${esc(tr('dash.dailyReadyNow'))}</p>
+                      ` : ''}
+                    </div>
+                  </div>
+
+                  <div class="w-full md:w-auto shrink-0">
+                    ${!user ? `
+                      <button type="button" onclick="App.openAuthModal('login')" class="w-full md:w-auto gold-gradient text-obsidian-950 font-bold text-xs sm:text-sm px-6 py-3 rounded-xl shadow">
+                        ${esc(tr('auth.signIn'))}
+                      </button>
+                    ` : !bonusStatus.canClaim ? `
+                      <button type="button" disabled class="w-full md:w-auto bg-obsidian-800 border border-white/10 text-slate-400 font-bold text-xs sm:text-sm px-6 py-3 rounded-xl cursor-not-allowed">
+                        ✓ ${esc(tr('dash.dailyClaimedBtn'))}
+                      </button>
+                    ` : `
+                      <button type="button" onclick="App.claimDailyBonus()" class="w-full md:w-auto gold-gradient text-obsidian-950 font-extrabold text-xs sm:text-sm px-6 py-3 rounded-xl shadow-lg shadow-gold-500/20 hover:opacity-95 transition">
+                        🎁 ${esc(tr('dash.dailyClaimBtn'))}
+                      </button>
+                    `}
+                  </div>
+                </div>
+
+                ${user && App.state.justClaimedBonus ? `
+                  <div class="bg-emerald-950/60 border border-emerald-400/40 rounded-xl px-4 py-3 text-xs sm:text-sm text-emerald-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <span>✅ <strong>${esc(tr('dash.dailySuccessInline'))}</strong></span>
+                    <span class="text-emerald-300 font-semibold">${esc(tr('dash.dailyNextAvail'))} ${esc(bonusStatus.nextAvailableLabel)}</span>
+                  </div>
+                ` : ''}
+
+                ${user ? `
+                  <div class="pt-3 border-t border-white/10">
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="text-xs font-bold uppercase tracking-wider text-slate-400">${esc(tr('dash.dailyHistoryTitle'))}</span>
+                      <span class="text-[11px] text-slate-400">${bonusStatus.history.length}</span>
+                    </div>
+                    ${bonusStatus.history.length === 0 ? `
+                      <p class="text-xs text-slate-500">${esc(tr('dash.dailyHistoryEmpty'))}</p>
+                    ` : `
+                      <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                        ${bonusStatus.history.slice(0, 5).map(item => `
+                          <div class="bg-obsidian-950 border border-white/10 rounded-xl px-3 py-2 shrink-0 text-xs flex items-center gap-2.5">
+                            <span class="text-gold-400 font-extrabold">+${safeNumber(item.points, 25)} ${esc(tr('ptsUnit'))}</span>
+                            <span class="text-slate-400">${esc(item.claimedAtLabel || formatDateTime(item.claimedAtMs))}</span>
+                            <span class="text-[10px] text-amber-300 bg-amber-500/15 px-1.5 py-0.5 rounded">DEMO</span>
+                          </div>
+                        `).join('')}
+                      </div>
+                    `}
+                  </div>
+                ` : ''}
+              </section>
+
+              <!-- 4 Core Earning & Wallet Action Cards -->
+              <section>
+                <h2 class="text-lg font-extrabold text-white mb-4">${esc(tr('dash.waysToEarn'))}</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <button type="button" onclick="App.navigate('tasks')" class="surface-card surface-card-hover rounded-2xl p-5 text-left flex flex-col justify-between">
+                    <div>
+                      <div class="w-11 h-11 rounded-xl bg-gold-500/15 border border-gold-500/30 flex items-center justify-center text-2xl mb-3">✅</div>
+                      <h3 class="font-bold text-white text-base">${esc(tr('nav.tasks'))}</h3>
+                      <p class="text-xs text-slate-400 mt-1">${esc(tr('dash.cardTasksDesc'))}</p>
+                    </div>
+                    <span class="text-xs font-bold text-gold-400 mt-4 inline-block">${esc(tr('dash.cardTasksCta'))}</span>
+                  </button>
+
+                  <button type="button" onclick="App.navigate('games')" class="surface-card surface-card-hover rounded-2xl p-5 text-left flex flex-col justify-between">
+                    <div>
+                      <div class="w-11 h-11 rounded-xl bg-gold-500/15 border border-gold-500/30 flex items-center justify-center text-2xl mb-3">🎮</div>
+                      <h3 class="font-bold text-white text-base">${esc(tr('nav.games'))}</h3>
+                      <p class="text-xs text-slate-400 mt-1">${esc(tr('dash.cardGamesDesc'))}</p>
+                    </div>
+                    <span class="text-xs font-bold text-gold-400 mt-4 inline-block">${esc(tr('dash.cardGamesCta'))}</span>
+                  </button>
+
+                  <button type="button" onclick="App.navigate('ads')" class="surface-card surface-card-hover rounded-2xl p-5 text-left flex flex-col justify-between">
+                    <div>
+                      <div class="w-11 h-11 rounded-xl bg-gold-500/15 border border-gold-500/30 flex items-center justify-center text-2xl mb-3">📺</div>
+                      <h3 class="font-bold text-white text-base">${esc(tr('nav.ads'))}</h3>
+                      <p class="text-xs text-slate-400 mt-1">${esc(tr('dash.cardAdsDesc'))}</p>
+                    </div>
+                    <span class="text-xs font-bold text-gold-400 mt-4 inline-block">${esc(tr('dash.cardAdsCta'))}</span>
+                  </button>
+
+                  <button type="button" onclick="App.navigate('wallet')" class="surface-card surface-card-hover rounded-2xl p-5 text-left flex flex-col justify-between">
+                    <div>
+                      <div class="w-11 h-11 rounded-xl bg-gold-500/15 border border-gold-500/30 flex items-center justify-center text-2xl mb-3">💳</div>
+                      <h3 class="font-bold text-white text-base">${esc(tr('nav.wallet'))}</h3>
+                      <p class="text-xs text-slate-400 mt-1">${esc(tr('dash.cardWalletDesc'))}</p>
+                    </div>
+                    <span class="text-xs font-bold text-gold-400 mt-4 inline-block">${esc(tr('dash.cardWalletCta'))}</span>
+                  </button>
+                </div>
+              </section>
+
+              <!-- Recent Activity + Payout Rails + Leaderboard Shortcut -->
+              <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 surface-card rounded-2xl p-6">
+                  <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-extrabold text-white">${esc(tr('dash.recentLedger'))}</h2>
+                    <button type="button" onclick="App.navigate('wallet')" class="text-xs text-gold-400 hover:underline font-semibold">${esc(tr('dash.viewAll'))}</button>
+                  </div>
+                  ${!user ? `
+                    <p class="text-sm text-slate-400 py-6 text-center">${esc(tr('dash.signInLedger'))}</p>
+                  ` : recentTx.length === 0 ? `
+                    <div class="text-center py-8 border border-dashed border-white/10 rounded-xl">
+                      <p class="text-sm text-slate-300 font-medium">${esc(tr('dash.noActivity'))}</p>
+                      <p class="text-xs text-slate-500 mt-1">${esc(tr('dash.noActivitySub'))}</p>
+                    </div>
+                  ` : `
+                    <div class="space-y-2.5">
+                      ${recentTx.map(tx => App.renderTxRow(tx)).join('')}
+                    </div>
+                  `}
+                </div>
+
+                <div class="surface-card rounded-2xl p-6 flex flex-col justify-between space-y-4">
+                  <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-gold-400">${esc(tr('dash.railsSub'))}</span>
+                    <h3 class="text-lg font-extrabold text-white mt-1">${esc(tr('dash.railsTitle'))}</h3>
+                    <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">${esc(tr('dash.railsDesc'))}</p>
+                    <ul class="mt-4 space-y-2 text-xs text-slate-200">
+                      <li class="flex items-center justify-between bg-obsidian-950 px-3 py-2 rounded-lg border border-white/10">
+                        <span>🇪🇹 CBE • CBE Birr • Telebirr</span><span class="text-gold-400 font-semibold">ETB</span>
+                      </li>
+                      <li class="flex items-center justify-between bg-obsidian-950 px-3 py-2 rounded-lg border border-white/10">
+                        <span>🌐 PayPal • Wise • USDT</span><span class="text-slate-400">Global</span>
+                      </li>
+                    </ul>
+                  </div>
+                  <div class="space-y-2">
+                    <button type="button" onclick="App.navigate('referrals')" class="w-full bg-obsidian-800 hover:bg-obsidian-700 border border-gold-500/30 text-gold-300 font-semibold py-2.5 rounded-xl text-xs">
+                      ${esc(tr('dash.inviteCta'))}
+                    </button>
+                    <button type="button" onclick="App.navigate('leaderboard')" class="w-full bg-obsidian-950 hover:bg-obsidian-800 border border-white/15 text-slate-200 font-semibold py-2.5 rounded-xl text-xs">
+                      🏆 ${esc(tr('dash.boardCta'))}
+                    </button>
+                  </div>
+                </div>
+              </section>
+            </div>
+          `;
+        },
+
+        tasks() {
+          const user = Store.getSession();
+          if (!user) return App.requireAuthGate(tr('nav.tasks'));
+          const isAm = App.state.lang === 'am';
+          const doneIds = Store.getCompletedTasks(user.id);
+          const categories = ['All', ...new Set(CONFIG.MICROTASKS.map(t => t.catEn))];
+          const filtered = App.state.taskFilter === 'All'
+            ? CONFIG.MICROTASKS
+            : CONFIG.MICROTASKS.filter(t => t.catEn === App.state.taskFilter);
+
+          return `
+            <div class="space-y-6">
+              <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div>
+                  <span class="text-xs font-bold uppercase tracking-widest text-gold-400">${esc(tr('tasks.tag'))}</span>
+                  <h1 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">${esc(tr('tasks.title'))}</h1>
+                  <p class="text-xs sm:text-sm text-slate-400 mt-1">${esc(tr('tasks.subtitle'))}</p>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${categories.map(c => {
+                    const taskForCat = CONFIG.MICROTASKS.find(x => x.catEn === c);
+                    const label = c === 'All' ? tr('tasks.all') : (isAm && taskForCat ? taskForCat.catAm : c);
+                    return `
+                      <button type="button" data-category="${esc(c)}" onclick="App.setTaskFilter(this.dataset.category)"
+                        class="px-3 py-1.5 rounded-lg text-xs font-semibold ${App.state.taskFilter === c ? 'gold-gradient text-obsidian-950' : 'bg-obsidian-800 text-slate-300 border border-white/10'}">
+                        ${esc(label)}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                ${filtered.map(t => {
+                  const isDone = doneIds.includes(t.id);
+                  return `
+                    <div class="surface-card rounded-2xl p-5 flex flex-col justify-between">
+                      <div>
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-[11px] font-semibold text-gold-400 bg-gold-500/10 border border-gold-500/25 px-2.5 py-0.5 rounded-full">${esc(isAm ? t.catAm : t.catEn)}</span>
+                          <span class="text-xs text-slate-400">⏱ ~${t.estMinutes} ${esc(tr('minUnit'))}</span>
+                        </div>
+                        <h3 class="font-bold text-white text-lg mt-3 leading-snug">${esc(isAm ? t.titleAm : t.titleEn)}</h3>
+                        <p class="text-xs text-slate-400 mt-2 leading-relaxed">${esc(isAm ? t.instAm : t.instEn)}</p>
+                      </div>
+                      <div class="mt-5 pt-4 border-t border-white/10 flex items-center justify-between">
+                        <div>
+                          <span class="text-[10px] uppercase text-slate-500 block">${esc(tr('tasks.demoEst'))}</span>
+                          <span class="text-base font-extrabold gold-text">+${fmtMoney(t.demoRewardUsd)}</span>
+                        </div>
+                        ${isDone ? `
+                          <span class="text-xs font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/30 px-3 py-2 rounded-xl">${esc(tr('tasks.pendingReview'))}</span>
+                        ` : `
+                          <button type="button" data-task-id="${esc(t.id)}" onclick="App.openTaskModal(this.dataset.taskId)" class="gold-gradient text-obsidian-950 font-bold text-xs px-4 py-2.5 rounded-xl shadow">${esc(tr('tasks.startTask'))}</button>
+                        `}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        },
+
+        games() {
+          const user = Store.getSession();
+          if (!user) return App.requireAuthGate(tr('nav.games'));
+          const g = App.state.game;
+          const isAm = App.state.lang === 'am';
+
+          return `
+            <div class="space-y-8">
+              <div>
+                <span class="text-xs font-bold uppercase tracking-widest text-gold-400">${esc(tr('games.tag'))}</span>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">${esc(tr('games.title'))}</h1>
+                <p class="text-xs sm:text-sm text-slate-400 mt-1">${esc(tr('games.subtitle'))}</p>
+              </div>
+
+              <!-- Built-in Playable Mini-Game -->
+              <section class="surface-card rounded-3xl p-6 sm:p-8 border border-gold-500/40">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                  <div class="lg:col-span-5 space-y-4">
+                    <span class="text-[11px] font-bold uppercase bg-gold-500/20 text-gold-300 px-3 py-1 rounded-full">${esc(tr('games.miniTag'))}</span>
+                    <h2 class="text-2xl font-extrabold text-white">${esc(tr('games.miniTitle'))}</h2>
+                    <p class="text-sm text-slate-300 leading-relaxed">${esc(tr('games.miniDesc'))} <span class="text-gold-400 font-semibold">(+${fmtMoney(0.20)} DEMO)</span></p>
+                    <div class="grid grid-cols-2 gap-3">
+                      <div class="bg-obsidian-950 border border-white/10 rounded-xl p-3">
+                        <span class="text-xs text-slate-400">${esc(tr('games.score'))}</span>
+                        <p id="game-score" class="text-2xl font-black gold-text">${safeNumber(g.score, 0)}</p>
+                      </div>
+                      <div class="bg-obsidian-950 border border-white/10 rounded-xl p-3">
+                        <span class="text-xs text-slate-400">${esc(tr('games.timeLeft'))}</span>
+                        <p id="game-timer" class="text-2xl font-black text-white">${safeNumber(g.timeLeft, 15)}s</p>
+                      </div>
+                    </div>
+                    <button type="button" onclick="App.startMiniGame()" class="w-full gold-gradient text-obsidian-950 font-extrabold py-3 rounded-xl text-sm shadow">
+                      ${esc(g.active ? tr('games.restartBtn') : tr('games.startBtn'))}
+                    </button>
+                  </div>
+
+                  <div class="lg:col-span-7">
+                    <div id="game-board" class="grid grid-cols-3 gap-3 max-w-md mx-auto bg-obsidian-950 p-4 rounded-2xl border border-gold-500/25">
+                      ${App.renderGameTilesHtml()}
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Partner Game Offerwall Preview -->
+              <section>
+                <div class="flex items-center justify-between mb-4">
+                  <h2 class="text-lg font-extrabold text-white">${esc(tr('games.offerTitle'))}</h2>
+                  <span class="text-[11px] text-slate-400 border border-white/15 px-2.5 py-1 rounded-full">${esc(tr('games.offerBadge'))}</span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  ${CONFIG.PARTNER_GAMES.map(pg => `
+                    <div class="surface-card rounded-2xl p-5 flex flex-col justify-between">
+                      <div>
+                        <div class="flex justify-between items-center text-xs">
+                          <span class="text-gold-400 font-semibold">${esc(isAm ? pg.genreAm : pg.genreEn)}</span>
+                          <span class="text-slate-500">DEMO</span>
+                        </div>
+                        <h3 class="font-bold text-white text-lg mt-2">${esc(isAm ? pg.titleAm : pg.titleEn)}</h3>
+                        <p class="text-xs text-slate-400 mt-1">${esc(isAm ? pg.milestoneAm : pg.milestoneEn)}</p>
+                      </div>
+                      <div class="mt-5 pt-4 border-t border-white/10 flex items-center justify-between">
+                        <span class="font-extrabold gold-text">+${fmtMoney(pg.demoRewardUsd)}</span>
+                        <button type="button" onclick="App.showSdkNotice()"
+                          class="bg-obsidian-800 hover:bg-obsidian-700 border border-white/15 text-xs text-white font-semibold px-3.5 py-2 rounded-xl">
+                          ${esc(tr('games.sdkInfo'))}
+                        </button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </section>
+            </div>
+          `;
+        },
+
+        ads() {
+          const user = Store.getSession();
+          if (!user) return App.requireAuthGate(tr('nav.ads'));
+          const isAm = App.state.lang === 'am';
+
+          return `
+            <div class="space-y-6">
+              <div>
+                <span class="text-xs font-bold uppercase tracking-widest text-gold-400">${esc(tr('ads.tag'))}</span>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">${esc(tr('ads.title'))}</h1>
+                <p class="text-xs sm:text-sm text-slate-400 mt-1">${esc(tr('ads.subtitle'))}</p>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                ${CONFIG.AD_CAMPAIGNS.map(ad => `
+                  <div class="surface-card rounded-2xl p-5 flex flex-col justify-between">
+                    <div>
+                      <div class="h-32 rounded-xl bg-obsidian-950 border border-white/10 flex flex-col items-center justify-center p-4 text-center mb-4">
+                        <span class="text-3xl mb-1.5">🎬</span>
+                        <span class="text-[11px] text-gold-400 font-semibold">${ad.durationSec}s ${esc(tr('ads.clipLabel'))}</span>
+                      </div>
+                      <span class="text-[11px] text-slate-400">${esc(isAm ? ad.sponsorAm : ad.sponsorEn)}</span>
+                      <h3 class="font-bold text-white text-base mt-1">${esc(isAm ? ad.titleAm : ad.titleEn)}</h3>
+                    </div>
+                    <div class="mt-5 pt-4 border-t border-white/10 flex items-center justify-between">
+                      <div>
+                        <span class="text-[10px] text-slate-500 block">${esc(tr('ads.demoCredit'))}</span>
+                        <span class="font-extrabold gold-text">+${fmtMoney(ad.demoRewardUsd)}</span>
+                      </div>
+                      <button type="button" data-ad-id="${esc(ad.id)}" onclick="App.openAdPlayer(this.dataset.adId)" class="gold-gradient text-obsidian-950 font-bold text-xs px-4 py-2.5 rounded-xl shadow">
+                        ▶ ${esc(tr('ads.watchBtn'))}
+                      </button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        },
+
+        wallet() {
+          const user = Store.getSession();
+          if (!user) return App.requireAuthGate(tr('nav.wallet'));
+          const isAm = App.state.lang === 'am';
+          const bal = getUserBalances(user.id);
+          const txs = Store.getTransactions(user.id);
+          const filteredTxs = App.state.walletFilter === 'all' ? txs : txs.filter(t => t.type === App.state.walletFilter);
+
+          const groupMethods = CONFIG.PAYOUT_METHODS.filter(m => m.group === App.state.withdrawGroup);
+          const selectedMethod = groupMethods.find(m => m.id === App.state.selectedWithdrawMethod) || groupMethods[0];
+          const prefillAccount = (user.preferredMethod === selectedMethod.id && user.payoutAccount) ? user.payoutAccount : '';
+
+          return `
+            <div class="space-y-8">
+              <div>
+                <span class="text-xs font-bold uppercase tracking-widest text-gold-400">${esc(tr('wallet.tag'))}</span>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">${esc(tr('wallet.title'))}</h1>
+              </div>
+
+              <!-- Balance Breakdown Grid -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="surface-card rounded-2xl p-5">
+                  <span class="text-xs text-slate-400">${esc(tr('wallet.verifiedCard'))}</span>
+                  <p class="text-3xl font-black text-white mt-1">${fmtMoney(bal.verifiedUsd)}</p>
+                  <span class="text-[11px] text-slate-500 mt-1 block">${esc(tr('wallet.verifiedSub'))}</span>
+                </div>
+                <div class="surface-card rounded-2xl p-5 border border-gold-500/40">
+                  <span class="text-xs text-gold-300">${esc(tr('wallet.demoCard'))}</span>
+                  <p class="text-3xl font-black gold-text mt-1">${fmtMoney(bal.availableDemoUsd)}</p>
+                  <span class="text-[11px] text-slate-400 mt-1 block">${esc(tr('wallet.demoSub'))}</span>
+                </div>
+                <div class="surface-card rounded-2xl p-5">
+                  <span class="text-xs text-slate-400">${esc(tr('wallet.reqCard'))}</span>
+                  <p class="text-3xl font-black text-amber-300 mt-1">${fmtMoney(bal.totalWithdrawRequestedUsd)}</p>
+                  <span class="text-[11px] text-slate-500 mt-1 block">${esc(tr('wallet.reqSub'))}</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <!-- Withdrawal Request Form (Ethiopia ETB & Global Sections) -->
+                <div class="lg:col-span-5 surface-card rounded-2xl p-6 space-y-4 h-fit">
+                  <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-lg font-extrabold text-white">${esc(tr('wallet.withdrawTitle'))}</h2>
+                    <span class="text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full">DEMO</span>
+                  </div>
+
+                  <!-- Ethiopia vs Global Tabs -->
+                  <div class="grid grid-cols-2 gap-2 bg-obsidian-950 p-1 rounded-xl border border-white/10">
+                    <button type="button" onclick="App.setWithdrawGroup('ethiopia')"
+                      class="py-2 px-2.5 rounded-lg text-xs font-bold transition ${App.state.withdrawGroup === 'ethiopia' ? 'gold-gradient text-obsidian-950' : 'text-slate-300 hover:text-white'}">
+                      ${esc(tr('wallet.ethTab'))}
+                    </button>
+                    <button type="button" onclick="App.setWithdrawGroup('global')"
+                      class="py-2 px-2.5 rounded-lg text-xs font-bold transition ${App.state.withdrawGroup === 'global' ? 'gold-gradient text-obsidian-950' : 'text-slate-300 hover:text-white'}">
+                      ${esc(tr('wallet.globalTab'))}
+                    </button>
+                  </div>
+
+                  <div class="bg-amber-950/50 border border-gold-500/40 rounded-xl p-3 text-[11px] text-amber-200 leading-relaxed space-y-1">
+                    <p class="font-bold text-gold-300">⚠ ${esc(tr('wallet.notConnectedBadge'))}</p>
+                    <p>${esc(App.state.withdrawGroup === 'ethiopia' ? tr('wallet.ethNote') : tr('wallet.globalNote'))}</p>
+                  </div>
+
+                  <form onsubmit="App.handleWithdraw(event)" class="space-y-3.5">
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-300 mb-1">${esc(tr('wallet.payoutMethod'))}</label>
+                      <select id="wd-method" onchange="App.selectWithdrawMethod(this.value)"
+                        class="w-full bg-obsidian-900 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white">
+                        ${groupMethods.map(m => {
+                          const mName = isAm ? m.nameAm : m.nameEn;
+                          const minDisplay = App.state.withdrawGroup === 'ethiopia'
+                            ? `${fmtMoney(m.minUsd, 'ETB')} (${fmtMoney(m.minUsd, 'USD')})`
+                            : fmtMoney(m.minUsd);
+                          return `<option value="${esc(m.id)}" ${selectedMethod.id === m.id ? 'selected' : ''}>${esc(mName)} — ${esc(tr('wallet.minLabel'))} ${esc(minDisplay)}</option>`;
+                        }).join('')}
+                      </select>
+                      <div class="mt-1.5 flex items-center justify-between text-[11px]">
+                        <span class="text-amber-300 font-semibold">${esc(isAm ? selectedMethod.badgeAm : selectedMethod.badgeEn)}</span>
+                        <span class="text-slate-400">${esc(isAm ? selectedMethod.regionAm : selectedMethod.regionEn)}</span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-300 mb-1">${esc(isAm ? selectedMethod.fieldAm : selectedMethod.fieldEn)}</label>
+                      <input id="wd-account" required value="${esc(prefillAccount)}" placeholder="${esc(selectedMethod.placeholder)}"
+                        class="w-full bg-obsidian-900 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white" />
+                    </div>
+
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-300 mb-1">${esc(tr('wallet.amountLabel'))} ${fmtMoney(bal.availableDemoUsd, 'USD')})</label>
+                      <input id="wd-amount" type="number" step="0.01" min="0.10" required placeholder="5.00" oninput="App.updateWithdrawPreview(this.value)"
+                        class="w-full bg-obsidian-900 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white" />
+                      ${App.state.withdrawGroup === 'ethiopia' ? `
+                        <p class="text-[11px] text-gold-300 mt-1.5">
+                          ${esc(tr('wallet.estConversion'))} <strong id="wd-etb-preview">${fmtMoney(0, 'ETB')}</strong>
+                        </p>
+                      ` : ''}
+                    </div>
+
+                    <button type="submit" class="w-full gold-gradient text-obsidian-950 font-extrabold py-3 rounded-xl text-sm shadow">
+                      ${esc(tr('wallet.submitWithdraw'))}
+                    </button>
+                  </form>
+                </div>
+
+                <!-- Transaction History -->
+                <div class="lg:col-span-7 surface-card rounded-2xl p-6 space-y-4">
+                  <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h2 class="text-lg font-extrabold text-white">${esc(tr('wallet.historyTitle'))}</h2>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${['all', 'task', 'game', 'ad', 'bonus', 'referral', 'withdrawal'].map(f => `
+                        <button type="button" data-filter="${f}" onclick="App.setWalletFilter(this.dataset.filter)"
+                          class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ${App.state.walletFilter === f ? 'gold-gradient text-obsidian-950' : 'bg-obsidian-800 text-slate-300'}">
+                          ${esc(tr('wallet.filters.' + f))}
+                        </button>
+                      `).join('')}
+                    </div>
+                  </div>
+
+                  ${filteredTxs.length === 0 ? `
+                    <div class="text-center py-12 border border-dashed border-white/10 rounded-xl text-sm text-slate-400">
+                      ${esc(tr('wallet.noTx'))}
+                    </div>
+                  ` : `
+                    <div class="space-y-2.5 max-h-[520px] overflow-y-auto pr-1">
+                      ${filteredTxs.map(tx => App.renderTxRow(tx)).join('')}
+                    </div>
+                  `}
+                </div>
+              </div>
+            </div>
+          `;
+        },
+
+        leaderboard() {
+          const user = Store.getSession();
+          const localUsers = Store.getUsers();
+          const entries = CONFIG.SAMPLE_LEADERBOARD.map(s => ({ ...s, isCurrentUser: false, isLocal: false }));
+
+          localUsers.forEach(u => {
+            const uBal = getUserBalances(u.id);
+            entries.push({
+              id: u.id,
+              name: u.name,
+              country: u.country || 'International',
+              points: uBal.demoPoints,
+              isSample: false,
+              isLocal: true,
+              isCurrentUser: Boolean(user && user.id === u.id)
+            });
+          });
+
+          entries.sort((a, b) => b.points - a.points);
+          const myIndex = user ? entries.findIndex(e => e.isCurrentUser) : -1;
+          const myEntry = myIndex >= 0 ? entries[myIndex] : null;
+
+          return `
+            <div class="space-y-6">
+              <div>
+                <span class="text-xs font-bold uppercase tracking-widest text-gold-400">${esc(tr('leaderboard.tag'))}</span>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">${esc(tr('leaderboard.title'))}</h1>
+              </div>
+
+              <div class="bg-amber-950/40 border border-gold-500/40 rounded-2xl p-4 text-xs sm:text-sm text-amber-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <p class="font-bold text-gold-300">🏆 ${esc(tr('leaderboard.noticeTitle'))}</p>
+                  <p class="text-xs text-amber-200/90 mt-1">${esc(tr('leaderboard.noticeDesc'))}</p>
+                </div>
+                ${myEntry ? `
+                  <div class="bg-obsidian-950 border border-gold-500/40 rounded-xl px-4 py-2.5 shrink-0 text-xs">
+                    <span class="text-slate-400">${esc(tr('leaderboard.yourRankPrefix'))}</span>
+                    <strong class="text-gold-400 text-sm ml-1">#${myIndex + 1} • ${myEntry.points.toLocaleString()} ${esc(tr('ptsUnit'))}</strong>
+                  </div>
+                ` : ''}
+              </div>
+
+              <div class="surface-card rounded-2xl overflow-hidden">
+                <div class="grid grid-cols-12 px-4 sm:px-6 py-3 bg-obsidian-900 border-b border-white/10 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  <div class="col-span-2 sm:col-span-1">${esc(tr('leaderboard.rank'))}</div>
+                  <div class="col-span-6 sm:col-span-6">${esc(tr('leaderboard.user'))}</div>
+                  <div class="hidden sm:block sm:col-span-3">${esc(tr('leaderboard.country'))}</div>
+                  <div class="col-span-4 sm:col-span-2 text-right">${esc(tr('leaderboard.points'))}</div>
+                </div>
+                <div class="divide-y divide-white/10">
+                  ${entries.map((entry, idx) => {
+                    const rank = idx + 1;
+                    const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`;
+                    return `
+                      <div class="grid grid-cols-12 items-center px-4 sm:px-6 py-3.5 ${entry.isCurrentUser ? 'bg-gold-500/10' : ''}">
+                        <div class="col-span-2 sm:col-span-1 font-extrabold text-base ${rank <= 3 ? 'text-gold-400' : 'text-slate-400'}">${medal}</div>
+                        <div class="col-span-6 sm:col-span-6 min-w-0 pr-2">
+                          <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-sm font-bold text-white truncate">${esc(entry.name)}</span>
+                            ${entry.isCurrentUser
+                              ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full gold-gradient text-obsidian-950">${esc(tr('leaderboard.youBadge'))}</span>`
+                              : entry.isLocal
+                                ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gold-500/20 text-gold-300">${esc(tr('leaderboard.localBadge'))}</span>`
+                                : `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-slate-300">${esc(tr('leaderboard.sampleBadge'))}</span>`}
+                          </div>
+                          <span class="sm:hidden text-[11px] text-slate-400">${esc(entry.country)}</span>
+                        </div>
+                        <div class="hidden sm:block sm:col-span-3 text-xs text-slate-300">${esc(entry.country)}</div>
+                        <div class="col-span-4 sm:col-span-2 text-right font-black gold-text text-sm sm:text-base">${entry.points.toLocaleString()} ${esc(tr('ptsUnit'))}</div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+          `;
+        },
+
+        referrals() {
+          const user = Store.getSession();
+          if (!user) return App.requireAuthGate(tr('nav.referrals'));
+          const refs = Store.getReferrals(user.id);
+          const bal = getUserBalances(user.id);
+          const baseHref = window.location.href.split('?')[0].split('#')[0];
+          const shareUrl = `${baseHref}?ref=${user.referralCode}`;
+
+          return `
+            <div class="space-y-8">
+              <div>
+                <span class="text-xs font-bold uppercase tracking-widest text-gold-400">${esc(tr('referrals.tag'))}</span>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">${esc(tr('referrals.title'))}</h1>
+                <p class="text-xs sm:text-sm text-slate-400 mt-1">${esc(tr('referrals.subtitle'))}</p>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="surface-card rounded-2xl p-6 space-y-4">
+                  <h2 class="text-lg font-extrabold text-white">${esc(tr('referrals.cardTitle'))}</h2>
+                  <div class="bg-obsidian-950 border border-gold-500/40 rounded-xl p-4 flex items-center justify-between gap-3">
+                    <div>
+                      <span class="text-[11px] text-slate-400 block">${esc(tr('referrals.uniqueCode'))}</span>
+                      <span class="text-2xl font-black tracking-wider gold-text">${esc(user.referralCode)}</span>
+                    </div>
+                    <button type="button" onclick="App.copyReferralCode()" class="gold-gradient text-obsidian-950 font-bold text-xs px-4 py-2 rounded-lg shrink-0">${esc(tr('referrals.copyCode'))}</button>
+                  </div>
+                  <div class="bg-obsidian-950 border border-white/10 rounded-xl p-3 flex items-center justify-between gap-2">
+                    <span class="text-xs text-slate-300 truncate">${esc(shareUrl)}</span>
+                    <button type="button" onclick="App.shareReferralInvite()" class="gold-gradient text-obsidian-950 font-bold text-xs px-3.5 py-2 rounded-lg shrink-0">${esc(tr('referrals.shareBtn'))}</button>
+                  </div>
+                  <div class="bg-obsidian-950 border border-white/10 rounded-xl p-3.5 flex items-center justify-between">
+                    <span class="text-xs text-slate-300">${esc(tr('referrals.totalEarnedLabel'))}</span>
+                    <span class="text-base font-extrabold gold-text">${fmtMoney(bal.referralEarnedUsd)}</span>
+                  </div>
+                  <p class="text-xs text-slate-400 leading-relaxed">${esc(tr('referrals.testHint'))}</p>
+                </div>
+
+                <div class="surface-card rounded-2xl p-6 space-y-4">
+                  <div class="flex items-center justify-between">
+                    <h2 class="text-lg font-extrabold text-white">${esc(tr('referrals.invitedTitle'))} (${refs.length})</h2>
+                    <span class="text-xs text-gold-400 font-semibold">${fmtMoney(CONFIG.REFERRAL_BONUS_USD)} ${esc(tr('referrals.bonusPerInvite'))}</span>
+                  </div>
+                  ${refs.length === 0 ? `
+                    <div class="text-center py-10 border border-dashed border-white/10 rounded-xl text-sm text-slate-400">
+                      ${esc(tr('referrals.noRefs'))}
+                    </div>
+                  ` : `
+                    <div class="space-y-2.5">
+                      ${refs.map(r => `
+                        <div class="bg-obsidian-950 border border-white/10 rounded-xl p-3.5 flex items-center justify-between">
+                          <div>
+                            <p class="text-sm font-bold text-white">${esc(r.friendName)}</p>
+                            <p class="text-[11px] text-slate-500">${esc(r.createdAt)} • +${fmtMoney(r.rewardUsd || CONFIG.REFERRAL_BONUS_USD)} DEMO</p>
+                          </div>
+                          <span class="text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-full">${esc(r.status)}</span>
+                        </div>
+                      `).join('')}
+                    </div>
+                  `}
+                </div>
+              </div>
+            </div>
+          `;
+        },
+
+        settings() {
+          const user = Store.getSession();
+          const isAm = App.state.lang === 'am';
+
+          return `
+            <div class="space-y-8">
+              <div>
+                <span class="text-xs font-bold uppercase tracking-widest text-gold-400">${esc(tr('settings.tag'))}</span>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">${esc(tr('settings.title'))}</h1>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <div class="lg:col-span-6 surface-card rounded-2xl p-6 space-y-4">
+                  <h2 class="text-lg font-extrabold text-white">${esc(tr('settings.profileTitle'))}</h2>
+                  ${!user ? `
+                    <div class="space-y-4">
+                      <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">${esc(tr('settings.languageLabel'))}</label>
+                        <select onchange="App.setLanguage(this.value)" class="w-full bg-obsidian-900 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white">
+                          <option value="en" ${App.state.lang === 'en' ? 'selected' : ''}>English</option>
+                          <option value="am" ${App.state.lang === 'am' ? 'selected' : ''}>አማርኛ (Amharic)</option>
+                        </select>
+                      </div>
+                      <button type="button" onclick="App.demoLogin()" class="gold-gradient text-obsidian-950 font-bold px-5 py-2.5 rounded-xl text-sm">${esc(tr('auth.demoLoginBtn'))}</button>
+                    </div>
+                  ` : `
+                    <form onsubmit="App.handleSaveProfile(event)" class="space-y-3.5">
+                      <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">${esc(tr('auth.fullName'))}</label>
+                        <input id="prof-name" required value="${esc(user.name)}" class="w-full bg-obsidian-900 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white" />
+                      </div>
+                      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                          <label class="block text-xs font-semibold text-slate-300 mb-1">${esc(tr('auth.country'))}</label>
+                          <select id="prof-country" class="w-full bg-obsidian-900 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white">
+                            ${CONFIG.COUNTRIES.map(c => `<option value="${esc(c)}" ${user.country === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+                          </select>
+                        </div>
+                        <div>
+                          <label class="block text-xs font-semibold text-slate-300 mb-1">${esc(tr('settings.currencyLabel'))}</label>
+                          <select id="prof-curr" class="w-full bg-obsidian-900 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white">
+                            ${Object.keys(CONFIG.CURRENCIES).map(c => `<option value="${c}" ${user.currency === c ? 'selected' : ''}>${c}</option>`).join('')}
+                          </select>
+                        </div>
+                        <div>
+                          <label class="block text-xs font-semibold text-slate-300 mb-1">${esc(tr('settings.languageLabel'))}</label>
+                          <select id="prof-lang" class="w-full bg-obsidian-900 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white">
+                            <option value="en" ${App.state.lang === 'en' ? 'selected' : ''}>English</option>
+                            <option value="am" ${App.state.lang === 'am' ? 'selected' : ''}>አማርኛ</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">${esc(tr('settings.defaultMethod'))}</label>
+                        <select id="prof-method" class="w-full bg-obsidian-900 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white">
+                          ${CONFIG.PAYOUT_METHODS.map(m => `<option value="${esc(m.id)}" ${user.preferredMethod === m.id ? 'selected' : ''}>${esc(isAm ? m.nameAm : m.nameEn)}</option>`).join('')}
+                        </select>
+                      </div>
+                      <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">${esc(tr('settings.savedAccount'))}</label>
+                        <input id="prof-account" value="${esc(user.payoutAccount || '')}" placeholder="${esc(tr('settings.savedAccountPh'))}" class="w-full bg-obsidian-900 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white" />
+                      </div>
+                      <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer pt-1">
+                        <input id="prof-notify" type="checkbox" ${user.notifyEmail ? 'checked' : ''} class="rounded" />
+                        ${esc(tr('settings.emailOptIn'))}
+                      </label>
+                      <div class="flex flex-wrap gap-3 pt-2">
+                        <button type="submit" class="gold-gradient text-obsidian-950 font-bold px-5 py-2.5 rounded-xl text-sm">${esc(tr('settings.saveBtn'))}</button>
+                        <button type="button" onclick="App.handleResetDemo()" class="bg-obsidian-800 hover:bg-obsidian-700 border border-white/15 text-slate-300 font-semibold px-4 py-2.5 rounded-xl text-xs">${esc(tr('settings.resetBtn'))}</button>
+                      </div>
+                    </form>
+                  `}
+                </div>
+
+                <!-- Production Readiness / Required Integrations -->
+                <div class="lg:col-span-6 surface-card rounded-2xl p-6 space-y-4">
+                  <h2 class="text-lg font-extrabold text-white">${esc(tr('settings.checklistTitle'))}</h2>
+                  <p class="text-xs text-slate-400 leading-relaxed">${esc(tr('settings.checklistDesc'))}</p>
+                  <div class="space-y-2.5 text-xs">
+                    <div class="bg-obsidian-950 border border-emerald-500/30 rounded-xl p-3.5">
+                      <div class="flex justify-between gap-2 font-bold text-emerald-400"><span>${esc(tr('settings.c1Title'))}</span><span class="shrink-0">${esc(tr('settings.c1Status'))}</span></div>
+                      <p class="text-slate-400 mt-1">${esc(tr('settings.c1Desc'))}</p>
+                    </div>
+                    <div class="bg-obsidian-950 border border-gold-500/30 rounded-xl p-3.5">
+                      <div class="flex justify-between gap-2 font-bold text-gold-400"><span>${esc(tr('settings.c2Title'))}</span><span class="shrink-0">${esc(tr('settings.c2Status'))}</span></div>
+                      <p class="text-slate-400 mt-1">${esc(tr('settings.c2Desc'))}</p>
+                    </div>
+                    <div class="bg-obsidian-950 border border-gold-500/30 rounded-xl p-3.5">
+                      <div class="flex justify-between gap-2 font-bold text-gold-400"><span>${esc(tr('settings.c3Title'))}</span><span class="shrink-0">${esc(tr('settings.c3Status'))}</span></div>
+                      <p class="text-slate-400 mt-1">${esc(tr('settings.c3Desc'))}</p>
+                    </div>
+                    <div class="bg-obsidian-950 border border-gold-500/30 rounded-xl p-3.5">
+                      <div class="flex justify-between gap-2 font-bold text-gold-400"><span>${esc(tr('settings.c4Title'))}</span><span class="shrink-0">${esc(tr('settings.c4Status'))}</span></div>
+                      <p class="text-slate-400 mt-1">${esc(tr('settings.c4Desc'))}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      },
+
+      /**
+       * SHARED RENDER HELPERS
+       */
+      renderGameTilesHtml() {
+        const g = this.state.game;
+        return Array.from({ length: 9 }).map((_, idx) => `
+          <button type="button" onclick="App.hitGameTile(${idx})"
+            class="h-20 sm:h-24 rounded-xl border transition flex items-center justify-center text-2xl font-bold ${g.active && g.targetPos === idx ? 'gold-gradient text-obsidian-950 border-gold-300 scale-105 shadow-lg shadow-gold-500/30' : 'bg-obsidian-850 border-white/10 text-slate-700'}">
+            ${g.active && g.targetPos === idx ? '🪙' : '•'}
+          </button>
+        `).join('');
+      },
+
+      renderTxRow(tx) {
+        const isWithdraw = tx && tx.type === 'withdrawal';
+        const icons = { task: '✅', game: '🎮', ad: '📺', bonus: '🎁', referral: '🤝', withdrawal: '💸' };
+        const amount = Math.abs(safeNumber(tx && tx.amountUsd, 0));
+        return `
+          <div class="bg-obsidian-950 border border-white/10 rounded-xl p-3.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-lg bg-obsidian-800 flex items-center justify-center text-base shrink-0">${icons[tx && tx.type] || '•'}</div>
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-white truncate">${esc(tx && tx.title)}</p>
+                <p class="text-[11px] text-slate-400 truncate">${esc((tx && tx.note) || '')} • ${esc((tx && tx.createdAt) || '')}</p>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <p class="text-sm font-extrabold ${isWithdraw ? 'text-amber-300' : 'gold-text'}">
+                ${isWithdraw ? '-' : '+'}${fmtMoney(amount)}
+              </p>
+              <span class="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                ${esc(isWithdraw ? tr('wallet.statusNotPaid') : tr('wallet.statusPending'))}
+              </span>
+            </div>
+          </div>
+        `;
+      },
+
+      /**
+       * DAILY BONUS HANDLER (25 DEMO POINTS ONCE EVERY 24 HOURS)
+       */
+      claimDailyBonus() {
+        const user = Store.getSession();
+        if (!user) {
+          this.openAuthModal('login');
+          return;
+        }
+
+        const status = getDailyBonusStatus(user.id);
+        if (!status.canClaim) {
+          this.toast(`${tr('toasts.bonusAlready')} ${status.nextAvailableLabel}`, 'warning');
+          this.renderView();
+          return;
+        }
+
+        const nowMs = Date.now();
+        const nowLabel = formatDateTime(nowMs);
+        Store.recordDailyBonusClaim(user.id, {
+          id: 'db-' + nowMs,
+          points: CONFIG.DAILY_BONUS_POINTS,
+          amountUsd: CONFIG.DAILY_BONUS_USD,
+          claimedAtMs: nowMs,
+          claimedAtIso: new Date(nowMs).toISOString(),
+          claimedAtLabel: nowLabel,
+          status: 'pending_verification'
+        });
+
+        Store.addTransaction({
+          id: 'tx-' + nowMs,
+          userId: user.id,
+          type: 'bonus',
+          title: `${tr('dash.dailyTitle')} (+${CONFIG.DAILY_BONUS_POINTS} ${tr('ptsUnit')})`,
+          amountUsd: CONFIG.DAILY_BONUS_USD,
+          status: 'pending_verification',
+          note: 'DEMO — unverified until backend enforcement',
+          createdAt: nowLabel
+        });
+
+        const nextLabel = formatDateTime(nowMs + CONFIG.DAILY_BONUS_COOLDOWN_MS);
+        this.state.justClaimedBonus = true;
+        this.toast(`${tr('toasts.bonusClaimed')} ${nextLabel}`, 'success');
+        this.renderChrome();
+        this.renderView();
+      },
+
+      /**
+       * TASK HANDLERS
+       */
+      setTaskFilter(cat) {
+        this.state.taskFilter = cat || 'All';
+        this.renderView();
+      },
+
+      openTaskModal(taskId) {
+        const task = CONFIG.MICROTASKS.find(t => t.id === taskId);
+        if (!task) return;
+        const isAm = this.state.lang === 'am';
+        this.openModal(`
+          <div class="p-6 border-b border-white/10 bg-obsidian-900 flex items-center justify-between">
+            <div>
+              <span class="text-[11px] font-bold text-gold-400 uppercase">${esc(isAm ? task.catAm : task.catEn)}</span>
+              <h3 class="text-lg font-extrabold text-white mt-0.5">${esc(isAm ? task.titleAm : task.titleEn)}</h3>
+            </div>
+            <button type="button" onclick="App.closeModal()" class="text-slate-400 hover:text-white text-2xl">&times;</button>
+          </div>
+          <form onsubmit="App.handleSubmitTask(event, '${esc(task.id)}')" class="p-6 space-y-4">
+            <p class="text-xs text-slate-300 bg-obsidian-950 border border-white/10 p-3.5 rounded-xl leading-relaxed">${esc(isAm ? task.instAm : task.instEn)}</p>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">${esc(tr('tasks.proofLabel'))}</label>
+              <textarea id="task-proof" rows="3" required minlength="6" placeholder="${esc(tr('tasks.proofPlaceholder'))}" class="w-full bg-obsidian-900 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white"></textarea>
+            </div>
+            <div class="flex items-center justify-between text-xs text-slate-400">
+              <span>${esc(tr('tasks.demoEst'))}: <strong class="text-gold-400">+${fmtMoney(task.demoRewardUsd)}</strong></span>
+              <span>${esc(tr('tasks.statusPending'))}</span>
+            </div>
+            <button type="submit" class="w-full gold-gradient text-obsidian-950 font-bold py-2.5 rounded-xl text-sm">${esc(tr('tasks.submitTask'))}</button>
+          </form>
+        `);
+      },
+
+      handleSubmitTask(e, taskId) {
+        e.preventDefault();
+        const user = Store.getSession();
+        const task = CONFIG.MICROTASKS.find(t => t.id === taskId);
+        if (!user || !task) return;
+        const isAm = this.state.lang === 'am';
+        Store.markTaskDone(user.id, taskId);
+        Store.addTransaction({
+          id: 'tx-' + Date.now(),
+          userId: user.id,
+          type: 'task',
+          title: `${isAm ? task.titleAm : task.titleEn}`,
+          amountUsd: safeNumber(task.demoRewardUsd, 0),
+          status: 'pending_verification',
+          note: 'DEMO — awaits backend review',
+          createdAt: new Date().toLocaleString()
+        });
+        this.closeModal();
+        this.toast(`${tr('toasts.taskSubmitted')} (+${fmtMoney(task.demoRewardUsd)})`, 'success');
+        this.renderChrome();
+        this.renderView();
+      },
+
+      /**
+       * MINI-GAME HANDLERS (Gold Vault Reflex)
+       */
+      showSdkNotice() {
+        this.toast(tr('toasts.sdkNotice'), 'info');
+      },
+
+      startMiniGame() {
+        if (this.state.game.intervalId) clearInterval(this.state.game.intervalId);
+        this.state.game = {
+          active: true,
+          score: 0,
+          timeLeft: 15,
+          targetPos: Math.floor(Math.random() * 9),
+          intervalId: setInterval(() => {
+            this.state.game.timeLeft -= 1;
+            const timerEl = document.getElementById('game-timer');
+            if (timerEl) timerEl.textContent = `${Math.max(0, this.state.game.timeLeft)}s`;
+            if (this.state.game.timeLeft <= 0) this.finishMiniGame();
+          }, 1000)
+        };
+        this.renderView();
+      },
+
+      hitGameTile(idx) {
+        const g = this.state.game;
+        if (!g.active || idx !== g.targetPos) return;
+        g.score += 1;
+        let next = Math.floor(Math.random() * 9);
+        if (next === g.targetPos) next = (next + 1) % 9;
+        g.targetPos = next;
+
+        const scoreEl = document.getElementById('game-score');
+        const boardEl = document.getElementById('game-board');
+        if (scoreEl) scoreEl.textContent = String(g.score);
+        if (boardEl) boardEl.innerHTML = this.renderGameTilesHtml();
+      },
+
+      finishMiniGame() {
+        const score = safeNumber(this.state.game.score, 0);
+        if (this.state.game.intervalId) {
+          clearInterval(this.state.game.intervalId);
+          this.state.game.intervalId = null;
+        }
+        this.state.game.active = false;
+        this.state.game.timeLeft = 15;
+        const user = Store.getSession();
+        if (score >= 8 && user) {
+          Store.addTransaction({
+            id: 'tx-' + Date.now(),
+            userId: user.id,
+            type: 'game',
+            title: `Gold Vault Reflex (${score} • DEMO)`,
+            amountUsd: 0.20,
+            status: 'pending_verification',
+            note: 'DEMO — requires anti-cheat backend',
+            createdAt: new Date().toLocaleString()
+          });
+          this.toast(`${tr('toasts.gameWon')} (+${fmtMoney(0.20)})`, 'success');
+        } else {
+          this.toast(`${tr('toasts.gameLowScore')} (${score})`, 'warning');
+        }
+        this.renderChrome();
+        this.renderView();
+      },
+
+      /**
+       * SIMULATED AD PLAYER
+       */
+      openAdPlayer(adId) {
+        const ad = CONFIG.AD_CAMPAIGNS.find(a => a.id === adId);
+        if (!ad) return;
+        const isAm = this.state.lang === 'am';
+        if (this.state.adTimer.intervalId) clearInterval(this.state.adTimer.intervalId);
+        this.state.adTimer = { active: true, remaining: ad.durationSec, total: ad.durationSec, ad, intervalId: null };
+
+        this.openModal(`
+          <div class="p-5 bg-obsidian-900 border-b border-white/10 flex items-center justify-between">
+            <span class="text-xs font-bold text-gold-400 uppercase tracking-wider">${esc(tr('ads.playerTitle'))}</span>
+            <button type="button" onclick="App.closeModal()" class="text-xs text-slate-400 hover:text-white">${esc(tr('ads.closeForfeit'))}</button>
+          </div>
+          <div class="p-6 text-center space-y-5">
+            <div class="h-44 rounded-2xl bg-obsidian-950 border border-gold-500/30 flex flex-col items-center justify-center p-4">
+              <span class="text-4xl mb-2">📺</span>
+              <p class="text-xs text-gold-400 font-semibold">${esc(isAm ? ad.sponsorAm : ad.sponsorEn)}</p>
+              <h3 class="text-lg font-extrabold text-white mt-1">${esc(isAm ? ad.titleAm : ad.titleEn)}</h3>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs text-slate-300 mb-1.5">
+                <span id="ad-status-text">${esc(tr('ads.watching'))}</span>
+                <span id="ad-countdown" class="font-bold text-gold-400">${ad.durationSec}s</span>
+              </div>
+              <div class="w-full h-2.5 bg-obsidian-950 rounded-full overflow-hidden border border-white/10">
+                <div id="ad-progress" class="h-full gold-gradient transition-all duration-1000" style="width: 0%"></div>
+              </div>
+            </div>
+            <button id="ad-claim-btn" type="button" disabled onclick="App.claimAdReward()"
+              class="w-full py-3 rounded-xl font-bold text-sm bg-obsidian-800 text-slate-500 cursor-not-allowed">
+              ${esc(tr('ads.waitBtn'))}
+            </button>
+          </div>
+        `);
+
+        this.state.adTimer.intervalId = setInterval(() => {
+          const t = this.state.adTimer;
+          t.remaining -= 1;
+          const pct = Math.min(100, Math.max(0, Math.round(((t.total - t.remaining) / t.total) * 100)));
+          const cd = document.getElementById('ad-countdown');
+          const bar = document.getElementById('ad-progress');
+          if (cd) cd.textContent = `${Math.max(0, t.remaining)}s`;
+          if (bar) bar.style.width = `${pct}%`;
+
+          if (t.remaining <= 0) {
+            clearInterval(t.intervalId);
+            t.intervalId = null;
+            const st = document.getElementById('ad-status-text');
+            const btn = document.getElementById('ad-claim-btn');
+            if (st) st.textContent = tr('ads.completeText');
+            if (btn) {
+              btn.disabled = false;
+              btn.className = 'w-full py-3 rounded-xl font-bold text-sm gold-gradient text-obsidian-950 shadow cursor-pointer';
+              btn.textContent = `${tr('ads.claimBtn')} (+${fmtMoney(ad.demoRewardUsd)})`;
+            }
+          }
+        }, 1000);
+      },
+
+      claimAdReward() {
+        const user = Store.getSession();
+        const ad = this.state.adTimer.ad;
+        if (!user || !ad) return;
+        const isAm = this.state.lang === 'am';
+        Store.addTransaction({
+          id: 'tx-' + Date.now(),
+          userId: user.id,
+          type: 'ad',
+          title: `${isAm ? ad.sponsorAm : ad.sponsorEn}`,
+          amountUsd: safeNumber(ad.demoRewardUsd, 0),
+          status: 'pending_verification',
+          note: 'DEMO — requires S2S ad network callback',
+          createdAt: new Date().toLocaleString()
+        });
+        this.closeModal();
+        this.toast(`${tr('toasts.adClaimed')} (+${fmtMoney(ad.demoRewardUsd)})`, 'success');
+        this.renderChrome();
+        this.renderView();
+      },
+
+      /**
+       * WALLET & WITHDRAWALS (ETHIOPIA ETB & GLOBAL)
+       */
+      setWithdrawGroup(group) {
+        this.state.withdrawGroup = group === 'global' ? 'global' : 'ethiopia';
+        const firstInGroup = CONFIG.PAYOUT_METHODS.find(m => m.group === this.state.withdrawGroup);
+        if (firstInGroup) this.state.selectedWithdrawMethod = firstInGroup.id;
+        this.renderView();
+      },
+
+      selectWithdrawMethod(id) {
+        const found = CONFIG.PAYOUT_METHODS.find(m => m.id === id);
+        if (found) {
+          this.state.selectedWithdrawMethod = found.id;
+          this.state.withdrawGroup = found.group;
+        }
+        this.renderView();
+      },
+
+      updateWithdrawPreview(val) {
+        const el = document.getElementById('wd-etb-preview');
+        if (!el) return;
+        const num = parseFloat(val);
+        el.textContent = fmtMoney(Number.isFinite(num) && num > 0 ? num : 0, 'ETB');
+      },
+
+      setWalletFilter(f) {
+        this.state.walletFilter = f || 'all';
+        this.renderView();
+      },
+
+      handleWithdraw(e) {
+        e.preventDefault();
+        const user = Store.getSession();
+        if (!user) return;
+        const methodId = document.getElementById('wd-method').value;
+        const method = CONFIG.PAYOUT_METHODS.find(m => m.id === methodId) || CONFIG.PAYOUT_METHODS[0];
+        const account = document.getElementById('wd-account').value.trim();
+        const amountUsd = roundUsd(parseFloat(document.getElementById('wd-amount').value));
+        const bal = getUserBalances(user.id);
+        const isAm = this.state.lang === 'am';
+
+        if (!Number.isFinite(amountUsd) || amountUsd <= 0) {
+          this.toast(tr('toasts.invalidAmount'), 'error');
+          return;
+        }
+        if (amountUsd > bal.availableDemoUsd) {
+          this.toast(`${tr('toasts.insufficientDemo')} (${fmtMoney(bal.availableDemoUsd, 'USD')})`, 'warning');
+          return;
+        }
+        if (amountUsd < method.minUsd) {
+          this.toast(`${tr('toasts.minWithdraw')} ${fmtMoney(method.minUsd)}.`, 'warning');
+          return;
+        }
+
+        const extraEtb = method.group === 'ethiopia' ? ` • ${fmtMoney(amountUsd, 'ETB')}` : '';
+        Store.addTransaction({
+          id: 'tx-' + Date.now(),
+          userId: user.id,
+          type: 'withdrawal',
+          title: `${isAm ? method.nameAm : method.nameEn}`,
+          amountUsd: -amountUsd,
+          status: 'pending_verification',
+          note: `${account}${extraEtb} (DEMO — not connected, not paid)`,
+          createdAt: new Date().toLocaleString()
+        });
+        e.target.reset();
+        this.toast(tr('toasts.withdrawLogged'), 'info');
+        this.renderChrome();
+        this.renderView();
+      },
+
+      /**
+       * REFERRALS & PROFILE
+       */
+      copyText(text, msg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text)
+            .then(() => this.toast(msg, 'success'))
+            .catch(() => this.toast(text, 'info'));
+        } else {
+          this.toast(text, 'info');
+        }
+      },
+
+      copyReferralCode() {
+        const user = Store.getSession();
+        if (!user) return;
+        this.copyText(user.referralCode, tr('toasts.copiedCode'));
+      },
+
+      shareReferralInvite() {
+        const user = Store.getSession();
+        if (!user) return;
+        const baseHref = window.location.href.split('?')[0].split('#')[0];
+        const shareUrl = `${baseHref}?ref=${user.referralCode}`;
+        if (navigator.share) {
+          navigator.share({
+            title: 'Earnova',
+            text: `Join Earnova with my referral code: ${user.referralCode}`,
+            url: shareUrl
+          }).catch(() => {});
+        } else {
+          this.copyText(shareUrl, tr('toasts.copiedLink'));
+        }
+      },
+
+      handleSaveProfile(e) {
+        e.preventDefault();
+        const user = Store.getSession();
+        if (!user) return;
+        const chosenCurrency = document.getElementById('prof-curr').value;
+        const validCurrency = CONFIG.CURRENCIES[chosenCurrency] ? chosenCurrency : 'USD';
+        const chosenLang = document.getElementById('prof-lang').value === 'am' ? 'am' : 'en';
+        const updated = {
+          ...user,
+          name: document.getElementById('prof-name').value.trim(),
+          country: document.getElementById('prof-country').value,
+          currency: validCurrency,
+          language: chosenLang,
+          preferredMethod: document.getElementById('prof-method').value,
+          payoutAccount: document.getElementById('prof-account').value.trim(),
+          notifyEmail: document.getElementById('prof-notify').checked
+        };
+        Store.setSession(updated);
+        Store.saveUsers(Store.getUsers().map(u => u.id === updated.id ? updated : u));
+        this.state.lang = chosenLang;
+        Store.setSavedLang(chosenLang);
+        document.documentElement.lang = chosenLang;
+        const langSel = document.getElementById('lang-select');
+        if (langSel) langSel.value = chosenLang;
+        this.syncSessionPreferences(updated);
+        this.toast(tr('toasts.profileSaved'), 'success');
+        this.renderChrome();
+        this.renderView();
+      },
+
+      handleResetDemo() {
+        if (!confirm(tr('toasts.resetConfirm'))) return;
+        this.clearActiveTimers();
+        this.state.justClaimedBonus = false;
+        Store.resetAll();
+        this.toast(tr('toasts.resetDone'), 'info');
+        this.renderChrome();
+        this.renderView();
+      }
+    };
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => App.init());
+    } else {
+      App.init();
+    }
+  </script>
+</body>
+</html>
+
 </script>
 </body>
 </html>
